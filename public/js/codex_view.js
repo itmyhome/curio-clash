@@ -130,6 +130,11 @@ export async function renderCodexView(root, ctx) {
               ? `已完成主题册：${doneExhibits}/${exhibitsList.length} · 已点亮分馆：${unlockedHalls}/${halls.length} · 世界巡展永久估价光环：+${totalAura}`
               : `Exhibits Sealed: ${doneExhibits}/${exhibitsList.length} · Wings Lit: ${unlockedHalls}/${halls.length} · World Tour Aura: +${totalAura} Appraisal`}
           </div>
+          <div style="font-size:11.5px;color:#c9a24b;margin-top:4px">
+            ${zh
+              ? "联动说明：在「补给箱」免费开箱收集 18 座大都会分馆文物，点亮分馆光环后会永久提升你在【世界巡展】里的每手基础估价。"
+              : "How it connects: Open free Artifact Crates to light up 18 Met Wings — every Wing Aura permanently boosts your base Appraisal in World Tour Run."}
+          </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="chip-btn ${subTab === "exhibits" ? "active" : ""}" data-st="exhibits">

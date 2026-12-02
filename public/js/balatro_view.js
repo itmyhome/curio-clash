@@ -58,6 +58,20 @@ const THEME_LABELS = [
 
 const TIER_CHIPS = { N: 12, R: 18, SR: 26, SSR: 38, UR: 55 };
 
+const PREF_LOBBY_GUIDE = "cc_tour_lobby_guide_collapsed";
+const PREF_TABLE_COACH = "cc_tour_coach_done";
+const PREF_SHOP_COACH = "cc_tour_shop_coach_done";
+
+function readPref(key) {
+  try { return localStorage.getItem(key) || ""; } catch { return ""; }
+}
+function writePref(key, val) {
+  try {
+    if (val) localStorage.setItem(key, String(val));
+    else localStorage.removeItem(key);
+  } catch {}
+}
+
 let state = {
   loaded: false,
   config: null,
@@ -69,6 +83,7 @@ let state = {
   lastPlay: null,
   animBanner: null,
   minimizedTable: false,
+  hasPlayedOnce: false,
 };
 
 function shortWing(dept, zh) {
@@ -283,10 +298,10 @@ function previewCurioHand(cards, handLevels = {}, run = null, lang = "en") {
 }
 
 /**
- * 柔和策略辅助：替代剥夺思考乐趣的「智能挑最佳」，改为选中 1~4 张手牌时高亮能与之产生羁绊共振的关联手牌
+ * 柔和策略辅助：选中 1~4 张手牌时高亮能与之产生羁绊共振的关联手牌，并标注共振原因（+同馆 / +纪元 / +极差）
  */
-function computeResonantIids(handCards, selectedCards) {
-  const res = new Set();
+function computeResonantMap(handCards, selectedCards, zh) {
+  const res = new Map();
   if (!selectedCards.length || selectedCards.length >= 5) return res;
   const selSet = new Set(selectedCards.map((c) => c.iid));
   const selDepts = new Set(selectedCards.map((c) => c.department));
@@ -297,22 +312,138 @@ function computeResonantIids(handCards, selectedCards) {
 
   for (const c of handCards) {
     if (selSet.has(c.iid)) continue;
-    // 1. 同分馆凑同花/三连
+    // 1. 同分馆凑同花/三连/对子
     if (selDepts.has(c.department)) {
-      res.add(c.iid);
+      res.set(c.iid, { kind: "wing", label: zh ? "+同馆" : "+Wing" });
       continue;
     }
     // 2. 正在凑千年顺子（已选牌纪元互不相同，高亮缺失的新纪元）
     if (allDistinctEras && !selEras.has(c.era)) {
-      res.add(c.iid);
+      res.set(c.iid, { kind: "era", label: zh ? "+纪元" : "+Era" });
       continue;
     }
     // 3. 巨物/微雕凑极差葫芦（David & Goliath House）
     if ((hasGiant && c.max_dim_cm <= 20) || (hasMini && c.max_dim_cm >= 60)) {
-      res.add(c.iid);
+      res.set(c.iid, { kind: "scale", label: zh ? "+极差" : "+Scale" });
     }
   }
   return res;
+}
+
+/**
+ * 新手第 1 手实操教练扫描器：自动从当前 8 张手牌中识别 1 个最易看懂的真实牌型示例，
+ * 仅用于首局脉冲指引，不替玩家出牌，帮助 10 秒建立「牌面线索 → 牌型 → 估价×热度」心智模型。
+ */
+function findCoachStarterCombo(handCards, zh) {
+  if (!Array.isArray(handCards) || !handCards.length) return null;
+  const byDept = new Map();
+  const byEra = new Map();
+  for (const c of handCards) {
+    if (!byDept.has(c.department)) byDept.set(c.department, []);
+    byDept.get(c.department).push(c);
+    if (!byEra.has(c.era)) byEra.set(c.era, []);
+    byEra.get(c.era).push(c);
+  }
+  const topDept = [...byDept.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+  if (topDept && topDept[1].length >= 3) {
+    const cards = topDept[1].slice(0, 5);
+    const wing = shortWing(topDept[0], zh);
+    const recipe = cards.length >= 5
+      ? (zh ? "同馆同花" : "Wing Flush")
+      : cards.length === 4
+        ? (zh ? "主题特展" : "Curated Showcase")
+        : (zh ? "同馆三连" : "Hall Trio");
+    return {
+      iids: new Set(cards.map((c) => c.iid)),
+      tip: zh
+        ? `新手 1/3：点选闪烁的 ${cards.length} 张【${wing}】凑「${recipe}」（看左上分馆标）`
+        : `Step 1/3: Tap the ${cards.length} glowing ${wing} cards for a ${recipe}`,
+    };
+  }
+  if (byEra.size >= 5) {
+    const pick = [...byEra.values()].slice(0, 5).map((arr) => arr[0]);
+    return {
+      iids: new Set(pick.map((c) => c.iid)),
+      tip: zh
+        ? "新手 1/3：点选闪烁的 5 张不同纪元藏品，凑出「千年顺子」（看右上纪元标）"
+        : "Step 1/3: Tap the 5 glowing cards across all 5 eras for a Millennia Run",
+    };
+  }
+  if (topDept && topDept[1].length >= 2) {
+    const cards = topDept[1].slice(0, 2);
+    const wing = shortWing(topDept[0], zh);
+    return {
+      iids: new Set(cards.map((c) => c.iid)),
+      tip: zh
+        ? `新手 1/3：点选闪烁的 2 张【${wing}】凑「同馆对子」，或凑满 5 张冲高分`
+        : `Step 1/3: Tap the 2 glowing ${wing} cards for a Curator Pair (up to 5 cards)`,
+    };
+  }
+  const topEra = [...byEra.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+  if (topEra && topEra[1].length >= 2) {
+    const cards = topEra[1].slice(0, 3);
+    const eb = ERA_BADGES[topEra[0]] || ERA_BADGES[0];
+    return {
+      iids: new Set(cards.map((c) => c.iid)),
+      tip: zh
+        ? `新手 1/3：点选闪烁的 ${cards.length} 张【${eb.zh}】同纪元牌凑组合`
+        : `Step 1/3: Tap the ${cards.length} glowing ${eb.en} cards for an Era combo`,
+    };
+  }
+  return {
+    iids: new Set(handCards.slice(0, 2).map((c) => c.iid)),
+    tip: zh
+      ? "新手 1/3：点选 1–5 张藏品凑组合，牌散可点左下【弃牌换牌】重抽"
+      : "Step 1/3: Tap 1–5 artifacts to score, or tap Discard to redraw",
+  };
+}
+
+/**
+ * 15 秒极速玩法图解弹窗（大厅与牌桌随时点 ? 展开，含卡牌解剖与重置新手教练）
+ */
+function openHowToPlayModal(root, ctx) {
+  const zh = ctx.lang === "zh";
+  ctx.openModal(`
+    <h3 style="margin-top:0;color:var(--gold)">${zh ? "15 秒看懂《世界巡展》怎么玩" : "How to Play World Tour Run (15s Guide)"}</h3>
+    <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 12px;line-height:1.55">
+      ${zh
+        ? "核心目标：每关用 <strong>4 次出牌</strong> 和 <strong>3 次弃牌换牌</strong>，把累计得分打满顶部目标分，过关进商店买圣物滚雪球冲完 6 站！"
+        : "Goal: Use <strong>4 Hands</strong> and <strong>3 Discards</strong> per tour to beat the target score, then buy Curator's Relics in the shop to snowball multipliers across 6 tours."}
+    </p>
+    <div class="tour-guide-anatomy">
+      <div class="tour-anatomy-card">
+        <div class="tour-anatomy-row">
+          <span class="tour-pip wing">${zh ? "埃及 (分馆)" : "Egypt (Wing)"}</span>
+          <span class="tour-pip era era-0">${zh ? "上古 (纪元)" : "BCE (Era)"}</span>
+        </div>
+        <div class="tour-anatomy-mid">${zh ? "真实大都会文物" : "Real Met Artifact"}</div>
+        <div class="tour-anatomy-row">
+          <span style="font-size:10px;color:#93c5fd">${zh ? "14 cm (尺寸)" : "14 cm (Scale)"}</span>
+          <span style="font-size:10px;color:#f3d27a;font-weight:900">SR+</span>
+        </div>
+      </div>
+      <div class="tour-anatomy-notes">
+        <div><strong>1. ${zh ? "看左上【分馆】" : "Match Top-Left Wing"}</strong>：${zh ? "2/3/4/5 张同分馆 = 对子 → 三连 → 主题特展 → 同馆同花！" : "2/3/4/5 same Wing = Pair → Trio → Showcase → Wing Flush!"}</div>
+        <div><strong>2. ${zh ? "看右上【纪元】" : "Span Top-Right Eras"}</strong>：${zh ? "5 张跨全 5 纪元（上古→近代）= 千年顺子（60×6）！" : "5 cards across all 5 eras = Millennia Run (60×6)!"}</div>
+        <div><strong>3. ${zh ? "看左下【尺寸】" : "Contrast Bottom-Left Scale"}</strong>：${zh ? "3 巨物(≥60cm)+2 微雕(≤20cm) = 极差葫芦（85×7）！" : "3 Giants (≥60cm) + 2 Minis (≤20cm) = David & Goliath (85×7)!"}</div>
+        <div><strong>4. ${zh ? "牌散就弃牌，过关买圣物" : "Discard Weak Cards, Buy Relics"}</strong>：${zh ? "得分 = 馆藏估价 × 策展热度；商店最多装 5 枚圣物自动加倍。" : "Score = Appraisal × Hype. Stack up to 5 Relics in the shop after each clear."}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button type="button" class="btn sm" id="btnGuideRecipes" style="flex:1">${zh ? "查看全部 10 大牌型倍率" : "View All 10 Hand Recipes"}</button>
+      <button type="button" class="btn sec sm" id="btnResetTourCoach">${zh ? "重新开启第 1 手实操引导" : "Replay In-Table Hints"}</button>
+    </div>
+  `, (m) => {
+    m.querySelector("#btnGuideRecipes")?.addEventListener("click", () => openHandGuideModal(ctx));
+    m.querySelector("#btnResetTourCoach")?.addEventListener("click", () => {
+      writePref(PREF_TABLE_COACH, "");
+      writePref(PREF_SHOP_COACH, "");
+      state.hasPlayedOnce = false;
+      ctx.closeModal();
+      ctx.toast(zh ? "已重新开启世界巡展实操引导" : "World Tour interactive hints re-enabled");
+      renderBalatroView(root, ctx);
+    });
+  });
 }
 
 function sortHandCards(cards) {
@@ -413,10 +544,48 @@ function renderDeckSelectLobby(root, ctx) {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${hasPausedRun ? `<button class="btn sm" id="btnResumeTour">${zh ? "继续当前巡展" : "Resume Tour"}</button>` : ""}
+          <button class="btn sec sm" id="btnTourHowTo">${zh ? "? 15秒玩法" : "? How to Play"}</button>
           <button class="btn sec sm" id="btnBalGuide">${zh ? "牌型图鉴" : "Hand Recipes"}</button>
           <button class="btn sec sm" id="btnTourRanks">${zh ? "巡展榜" : "Rankings"}</button>
         </div>
       </div>
+
+      ${(() => {
+        const collapsed = readPref(PREF_LOBBY_GUIDE) === "1";
+        return `
+          <div class="tour-howto-strip ${collapsed ? "is-collapsed" : ""}" id="tourHowToStrip">
+            <div class="tour-howto-head">
+              <span class="tour-howto-kicker">${zh ? "3 步看懂世界巡展（博物馆版小丑牌）" : "HOW TO PLAY IN 3 STEPS (MUSEUM DECKBUILDER)"}</span>
+              <button type="button" class="tour-howto-toggle" id="btnToggleTourGuide">
+                ${collapsed ? (zh ? "展开教学" : "Show Guide") : (zh ? "收起" : "Hide")}
+              </button>
+            </div>
+            ${collapsed ? "" : `
+              <div class="tour-howto-grid">
+                <div class="tour-howto-step">
+                  <span class="tour-step-num">01</span>
+                  <div>
+                    <strong>${zh ? "看牌面 3 线索凑组合" : "Match 3 Card Clues"}</strong>
+                    <p>${zh ? "挑 1–5 张手牌凑【同分馆】【跨5纪元】或【大≥60cm+小≤20cm 极差】。" : "Pick 1–5 cards by matching Wings, spanning 5 Eras, or contrasting Giants & Minis."}</p>
+                  </div>
+                </div>
+                <div class="tour-howto-step">
+                  <span class="tour-step-num">02</span>
+                  <div>
+                    <strong>${zh ? "估价 × 热度 冲过关分" : "Appraisal × Hype"}</strong>
+                    <p>${zh ? "每关 4 次出牌 / 3 次弃牌换牌，打满目标分过关；牌散直接弃牌重抽！" : "4 Hands & 3 Discards per tour to clear target score. Discard weak cards freely."}</p>
+                  </div>
+                </div>
+                <div class="tour-howto-step">
+                  <span class="tour-step-num">03</span>
+                  <div>
+                    <strong>${zh ? "过关买圣物 滚雪球翻倍" : "Stack Relics in Shop"}</strong>
+                    <p>${zh ? "用过关金币买最多 5 枚【策展圣物】与牌型典籍，连乘倍率冲完 6 站！" : "Spend gold on up to 5 Curator's Relics & guide upgrades to multiply scores."}</p>
+                  </div>
+                </div>
+              </div>`}
+          </div>`;
+      })()}
 
       <div class="bal-stat-strip">
         <div class="bal-stat-box"><span>${zh ? "单手最高估分" : "Best Hand"}</span><strong>${(st.best_hand_score || 0).toLocaleString()}</strong></div>
@@ -484,6 +653,12 @@ function renderDeckSelectLobby(root, ctx) {
     state.minimizedTable = false;
     renderBalatroView(root, ctx);
   });
+  root.querySelector("#btnTourHowTo")?.addEventListener("click", () => openHowToPlayModal(root, ctx));
+  root.querySelector("#btnToggleTourGuide")?.addEventListener("click", () => {
+    const next = readPref(PREF_LOBBY_GUIDE) === "1" ? "" : "1";
+    writePref(PREF_LOBBY_GUIDE, next);
+    renderBalatroView(root, ctx);
+  });
   root.querySelector("#btnBalGuide").onclick = () => openHandGuideModal(ctx);
   root.querySelector("#btnTourRanks").onclick = () => {
     ctx.preferredLeaderboardBoard = "balatro_hand";
@@ -521,6 +696,17 @@ function renderShopPanel(run, zh) {
           <button class="btn sec sm" id="btnBalAbandon" style="color:#fca5a5">${zh ? "重开" : "Reset"}</button>
         </div>
       </div>
+
+      ${readPref(PREF_SHOP_COACH) !== "1" ? `
+        <div class="tour-shop-coach">
+          <div>
+            <strong>${zh ? "新手第 3 步 · 轮间策展商店" : "Step 3/3 · Curator Shop Tip"}</strong>
+            <span>${zh
+              ? "优先买 1 枚【策展圣物】装进上方 5 个槽位，之后每一手出牌都会自动触发加倍；留存 $5 下站多生 $1 利息，买完点右下角进入下一站！"
+              : "Buy a Curator's Relic first to fill your 5 slots — every hand triggers it automatically. Keep $5 for +$1 interest, then advance below."}</span>
+          </div>
+          <button type="button" class="tour-coach-dismiss" id="btnDismissShopCoach">${zh ? "知道了" : "Got it"}</button>
+        </div>` : ""}
 
       ${pay ? `
         <div style="font-size:12px;color:#cbd5e1;padding:8px 10px;border-radius:8px;background:rgba(201,162,75,.09);border:1px solid rgba(201,162,75,.28);margin-bottom:12px">
@@ -738,6 +924,10 @@ export async function renderBalatroView(root, ctx) {
     });
 
     if (run.status === "shop") {
+      root.querySelector("#btnDismissShopCoach")?.addEventListener("click", () => {
+        writePref(PREF_SHOP_COACH, "1");
+        renderBalatroView(root, ctx);
+      });
       root.querySelectorAll("[data-buy-joker]").forEach((btn) => {
         btn.onclick = async () => {
           if (state.busy) return;
@@ -820,11 +1010,33 @@ export async function renderBalatroView(root, ctx) {
   state.selected = state.selected.filter((id) => handMap.has(id));
   const selectedCards = state.selected.map((id) => handMap.get(id)).filter(Boolean);
   const preview = previewCurioHand(selectedCards, run.hand_levels, run, ctx.lang);
-  const resonantSet = computeResonantIids(run.hand_cards || [], selectedCards);
+  const resonantMap = computeResonantMap(run.hand_cards || [], selectedCards, zh);
   const sortedHand = sortHandCards(run.hand_cards || []);
+  const coachActive = readPref(PREF_TABLE_COACH) !== "1";
+  const coachCombo = coachActive && !state.hasPlayedOnce && !selectedCards.length
+    ? findCoachStarterCombo(sortedHand, zh)
+    : null;
   const pct = Math.min(100, Math.round((run.stage_score / Math.max(1, run.target_score)) * 100));
   const maxRelics = state.config?.max_jokers || 5;
   const cols = sortedHand.length > 8 ? 5 : 4;
+
+  const previewHtml = (() => {
+    if (preview) {
+      const coachStep2 = coachActive && !state.hasPlayedOnce
+        ? `<span class="tour-coach-tag">${zh ? "点右下展出→" : "Tap Exhibit →"}</span>`
+        : "";
+      return `<strong style="color:var(--gold)">${esc(zh ? preview.def.name_zh : preview.def.name)}</strong> <span class="tour-preview-est">${preview.estTotal.toLocaleString()}</span> <span class="tour-preview-reason">${esc(preview.reason)}</span> ${coachStep2}`;
+    }
+    if (coachCombo) {
+      return `<span class="tour-coach-inline">${esc(coachCombo.tip)}</span>`;
+    }
+    if (coachActive && state.hasPlayedOnce) {
+      return `<span class="tour-coach-inline">${zh
+        ? `新手 3/3：打满顶部 ${run.target_score.toLocaleString()} 分即可进【策展商店】买圣物加倍！`
+        : `Step 3/3: Hit ${run.target_score.toLocaleString()} pts to enter the Curator Shop & buy Relics!`}</span>`;
+    }
+    return `<span style="color:var(--muted)">${run.boss ? esc(zh ? `本关限制：${run.boss.desc_zh}` : `Rule: ${run.boss.desc_en}`) : (zh ? "点选 1–5 张馆藏凑牌型（关联牌将自动亮金边）" : "Pick 1–5 artifacts (matching cards glow gold)")}</span>`;
+  })();
 
   root.innerHTML = `
     <div class="tour-table-shell">
@@ -841,10 +1053,13 @@ export async function renderBalatroView(root, ctx) {
             <div class="tour-progress-fill" style="width:${pct}%"></div>
           </div>
         </div>
-        <div class="tour-plaque" title="${zh ? "馆藏估价 × 策展热度" : "Appraisal × Hype"}">
-          <span class="tour-plaque-val" id="tourAppraisalVal">${preview ? preview.estChips : 0}</span>
-          <span class="tour-plaque-x">×</span>
-          <span class="tour-plaque-hype" id="tourHypeVal">${preview ? preview.estMult : 0}</span>
+        <div class="tour-plaque" title="${zh ? "本手得分 = 馆藏估价 × 策展热度" : "Hand Score = Appraisal × Hype"}">
+          <div class="tour-plaque-lbl">${zh ? "估价 × 热度" : "VAL × HYPE"}</div>
+          <div class="tour-plaque-nums">
+            <span class="tour-plaque-val" id="tourAppraisalVal">${preview ? preview.estChips : 0}</span>
+            <span class="tour-plaque-x">×</span>
+            <span class="tour-plaque-hype" id="tourHypeVal">${preview ? preview.estMult : 0}</span>
+          </div>
         </div>
         <div class="tour-counters">
           <span class="tour-cnt-play" title="${zh ? "剩余展出次数" : "Hands Left"}">${zh ? "出" : "H"}${run.hands_left}</span>
@@ -852,7 +1067,7 @@ export async function renderBalatroView(root, ctx) {
         </div>
       </header>
 
-      <!-- 2. 圣物槽条 + 牌型表 (13%) -->
+      <!-- 2. 圣物槽条 + 牌型表 + 快捷玩法问号 (13%) -->
       <section class="tour-relic-row">
         <div class="tour-relic-strip">
           ${Array.from({ length: maxRelics }, (_, i) => {
@@ -863,6 +1078,7 @@ export async function renderBalatroView(root, ctx) {
             </button>`;
           }).join("")}
         </div>
+        <button type="button" class="tour-help-btn" id="btnTourHelpIn" title="${zh ? "15 秒玩法速查" : "15s How to Play"}">?</button>
         <button type="button" class="tour-guide-btn" id="btnBalGuideIn">${zh ? "牌型表" : "Hands"}</button>
       </section>
 
@@ -871,13 +1087,14 @@ export async function renderBalatroView(root, ctx) {
         ${sortedHand.map((c) => {
           const selIdx = state.selected.indexOf(c.iid);
           const isSel = selIdx >= 0;
-          const isResonant = !isSel && resonantSet.has(c.iid);
+          const resInfo = !isSel ? resonantMap.get(c.iid) : null;
+          const isCoachHint = Boolean(!isSel && coachCombo && coachCombo.iids.has(c.iid));
           const era = ERA_BADGES[c.era] || ERA_BADGES[0];
           const displayTitle = formatCardTitle(c, ctx.lang);
           const wingTag = shortWing(c.department, zh);
           const dimTag = fmtCm(c.max_dim_cm);
           return `
-            <div class="tour-card tier-${c.tier} ${isSel ? "is-selected" : ""} ${isResonant ? "is-resonant" : ""} ${slabClass(c.slab)}" data-bal-card="${c.iid}" role="button" tabindex="0">
+            <div class="tour-card tier-${c.tier} ${isSel ? "is-selected" : ""} ${resInfo ? "is-resonant" : ""} ${isCoachHint ? "is-coach-hint" : ""} ${slabClass(c.slab)}" data-bal-card="${c.iid}" role="button" tabindex="0">
               <div class="tour-card-top">
                 <span class="tour-pip wing">${esc(wingTag)}</span>
                 <span class="tour-pip era ${era.cls}">${zh ? era.zh : era.en}</span>
@@ -885,6 +1102,8 @@ export async function renderBalatroView(root, ctx) {
               <div class="tour-card-art">
                 <img src="${esc(c.img_url)}" alt="${esc(displayTitle)}" loading="eager" />
                 ${isSel ? `<span class="tour-sel-num">${selIdx + 1}</span>` : ""}
+                ${resInfo ? `<span class="tour-res-tag kind-${resInfo.kind}">${esc(resInfo.label)}</span>` : ""}
+                ${!resInfo && isCoachHint ? `<span class="tour-res-tag kind-coach">${zh ? "推荐点选" : "Tap"}</span>` : ""}
                 <button type="button" class="tour-info-btn" data-dossier-card="${c.iid}" aria-label="Dossier">i</button>
               </div>
               <div class="tour-card-foot">
@@ -899,13 +1118,12 @@ export async function renderBalatroView(root, ctx) {
       </section>
 
       <!-- 4. 牌型实时预览与排序条 (10%) -->
-      <section class="tour-preview-bar">
+      <section class="tour-preview-bar ${coachActive ? "has-coach" : ""}">
         <div class="tour-preview-left" id="tourPreviewText">
-          ${preview
-            ? `<strong style="color:var(--gold)">${esc(zh ? preview.def.name_zh : preview.def.name)}</strong> <span class="tour-preview-est">${preview.estTotal.toLocaleString()}</span> <span class="tour-preview-reason">${esc(preview.reason)}</span>`
-            : `<span style="color:var(--muted)">${run.boss ? esc(zh ? `本关限制：${run.boss.desc_zh}` : `Rule: ${run.boss.desc_en}`) : (zh ? "点选 1–5 张馆藏凑牌型（关联牌将自动亮金边）" : "Pick 1–5 artifacts (matching cards glow gold)")}</span>`}
+          ${previewHtml}
         </div>
         <div class="tour-sort-group">
+          ${coachActive ? `<button type="button" class="tour-sort-btn tour-coach-skip" id="btnDismissTableCoach" title="${zh ? "关闭新手提示" : "Dismiss tutorial hints"}">${zh ? "懂了" : "Skip"}</button>` : ""}
           ${[
             ["dept", zh ? "馆" : "Wing"],
             ["era", zh ? "纪" : "Era"],
@@ -920,7 +1138,7 @@ export async function renderBalatroView(root, ctx) {
         <button type="button" class="btn red tour-dock-btn" id="btnBalDiscard" ${state.selected.length < 1 || run.discards_left <= 0 || state.busy ? "disabled" : ""}>
           ${zh ? `弃牌换牌 (${run.discards_left})` : `Discard (${run.discards_left})`}
         </button>
-        <button type="button" class="btn tour-dock-btn primary" id="btnBalPlay" ${state.selected.length < 1 || state.busy ? "disabled" : ""}>
+        <button type="button" class="btn tour-dock-btn primary ${coachActive && !state.hasPlayedOnce && state.selected.length > 0 ? "is-coach-cta" : ""}" id="btnBalPlay" ${state.selected.length < 1 || state.busy ? "disabled" : ""}>
           ${zh ? `展出计分 (${state.selected.length}/5)` : `Exhibit (${state.selected.length}/5)`}
         </button>
       </footer>
@@ -932,7 +1150,12 @@ export async function renderBalatroView(root, ctx) {
     document.body.classList.remove("tour-table-active");
     renderBalatroView(root, ctx);
   };
+  root.querySelector("#btnTourHelpIn").onclick = () => openHowToPlayModal(root, ctx);
   root.querySelector("#btnBalGuideIn").onclick = () => openHandGuideModal(ctx);
+  root.querySelector("#btnDismissTableCoach")?.addEventListener("click", () => {
+    writePref(PREF_TABLE_COACH, "1");
+    renderBalatroView(root, ctx);
+  });
 
   root.querySelectorAll("[data-inspect-relic]").forEach((btn) => {
     btn.onclick = () => {
@@ -1005,12 +1228,15 @@ export async function renderBalatroView(root, ctx) {
       await runScoreAnimation(root, res.data.play_result, zh);
     }
     state.lastPlay = res.data.play_result || null;
+    state.hasPlayedOnce = true;
     state.run = res.data.run;
     state.stats = res.data.stats;
     state.selected = [];
     state.busy = false;
     ctx.setProfile(res.data.profile);
     if (state.run?.status === "shop") {
+      // 成功打满第 1 站进商店，自动完成牌桌新手提示并衔接商店 Step 3 引导
+      writePref(PREF_TABLE_COACH, "1");
       playJackpot(Boolean(state.run.last_clear_payout?.cleared_main));
       if (state.run.last_clear_payout?.cleared_main) {
         ctx.track?.("run_complete", state.run.is_daily ? "world_tour_daily" : "world_tour", { outcome: "clear", score: state.run.run_score });

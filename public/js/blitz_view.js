@@ -234,6 +234,30 @@ export function renderBlitzView(root, ctx) {
           </button>
         </div>
 
+        <div class="appraisal-steps-bar" aria-label="${zh ? "3 步玩法说明" : "How Midnight Appraisal Works"}">
+          <div class="appraisal-step-item">
+            <span class="appraisal-step-num">01</span>
+            <div>
+              <strong>${zh ? "10 秒凭直觉二选一" : "10s Older or Bigger"}</strong>
+              <span>${zh ? "隐藏年代与尺寸，服务端硬计时" : "Date & scale sealed on server"}</span>
+            </div>
+          </div>
+          <div class="appraisal-step-item">
+            <span class="appraisal-step-num">02</span>
+            <div>
+              <strong>${zh ? "连胜翻倍领大箱" : "Streak Milestones"}</strong>
+              <span>${zh ? "5 连送免费木箱 · 10 连送红木箱" : "5-streak Crate · 10-streak Mahogany"}</span>
+            </div>
+          </div>
+          <div class="appraisal-step-item">
+            <span class="appraisal-step-num">03</span>
+            <div>
+              <strong>${zh ? "随时见好就收保底" : "Cash Out Anytime"}</strong>
+              <span>${zh ? "答错清空本轮奖池 · 揭晓暂停看史料" : "Wrong pick busts pot · Pause to read"}</span>
+            </div>
+          </div>
+        </div>
+
         <div class="appraisal-foot-notes">
           <span>${zh ? "10 秒服务端硬限时防查表" : "10s server-enforced clock"}</span>
           <span>·</span>
