@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Oopbuy 授权登录中 · Curio Clash</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <style>
+    .cb-box {
+      max-width: 440px;
+      margin: 18vh auto;
+      background: #131928;
+      border: 1px solid rgba(245,197,66,.45);
+      border-radius: 16px;
+      padding: 26px 22px;
+      text-align: center;
+    }
+    .cb-spin {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3px solid rgba(245,197,66,.22);
+      border-top-color: var(--gold);
+      animation: cbRot .8s linear infinite;
+    }
+    @keyframes cbRot { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="cb-box" id="cbBox">
+    <div class="cb-spin"></div>
+    <h3 style="margin:0 0 6px;color:var(--gold)">🔗 正在完成 Oopbuy 安全验证…</h3>
+    <p style="font-size:12px;color:var(--muted);margin:0">正在校验一次性授权码并同步你的 2.4 万藏品云存档</p>
+  </div>
+  <script type="module" src="/js/oopbuy_callback.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:07,169
+Curio Clash: 24,081 real Met Museum artifacts. Zero login, 0% Pay-to-Win.
+
+2
+00:00:07,169 --> 00:00:14,632
+Real eras, physical dimensions, and museum wings become core game mechanics.
+
+3
+00:00:15,232 --> 00:00:22,010
+Midnight Appraisal: judge which real artifact is older or larger in 10 seconds.
+
+4
+00:00:22,010 --> 00:00:28,960
+Server-authoritative HMAC tokens seal answers until reveal — zero client peeking.
+
+5
+00:00:28,960 --> 00:00:35,738
+3 daily ranked runs + unlimited free play. Push your streak or cash out safely.
+
+6
+00:00:36,338 --> 00:00:43,334
+World Tour Run: museum roguelike deckbuilder with a shared Daily Seed.
+
+7
+00:00:43,334 --> 00:00:51,830
+Combine wings, eras & dimensions into Wing Flushes, Millennia Runs & Contrast Houses.
+
+8
+00:00:51,830 --> 00:00:58,726
+Matching cards glow gold while Appraisal × Hype updates in real time.
+
+9
+00:00:59,326 --> 00:01:08,308
+Curator Shop: stack up to 5 Curator's Relics & hand upgrades to snowball multipliers.
+
+10
+00:01:08,308 --> 00:01:16,973
+Mobile 100dvh 2×4 table: all 8 cards and controls fit one screen with zero scroll.
+
+11
+00:01:17,573 --> 00:01:25,805
+Museum Vault: free daily crates, transparent drop odds & 40-crate UR hard pity.
+
+12
+00:01:25,805 --> 00:01:33,621
+Inspect real Met provenance dossiers & climb 2 focused global leaderboards.
+
+13
+00:01:34,221 --> 00:01:43,244
+Serverless on Cloudflare Pages Functions, D1 SQLite & R2 — zero frontend framework.
+
+14
+00:01:43,244 --> 00:01:51,614
+24,081 artifacts in a 339 KB edge index + 4 KB O(1) player collection bitmap.
+
+15
+00:01:51,614 --> 00:01:59,550
+24,067 WebP images on R2 + Canvas 3:4 posters + procedural Web Audio SFX.
+
+16
+00:02:00,150 --> 00:02:09,180
+54/54 full-stack E2E tests pass in ~2s via local Node SQLite D1 simulation.
+
+17
+00:02:09,180 --> 00:02:18,571
+Native D1 5-KPI launch telemetry dashboard — zero third-party tracking pixels.
+
+18
+00:02:19,171 --> 00:02:28,478
+Curio Clash — 24,081 Real Met Artifacts. Zero Login. 0% Pay-to-Win. Thanks for watching!

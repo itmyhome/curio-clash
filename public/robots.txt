@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /c/
+Allow: /t/
+Allow: /g/
+Allow: /r/
+Allow: /room/
+Disallow: /admin.html
+Disallow: /phase0.html
+Disallow: /api/
+Disallow: /auth/

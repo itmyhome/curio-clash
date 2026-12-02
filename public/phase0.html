@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Curio Clash — After-Hours Artifact Brawl</title>
+  <style>
+    :root { --bg:#0e1015; --card:#181c24; --border:#2b3242; --gold:#f5c542; --accent:#58a6ff; --red:#ff5d5d; --green:#3fb950; --text:#eef2f7; --muted:#8b949e; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+    .wrap { max-width:960px; margin:0 auto; padding:16px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:16px; }
+    .pill { background:#232936; padding:4px 10px; border-radius:999px; font-size:12px; color:var(--muted); }
+    .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; }
+    .card { background:var(--card); border:2px solid var(--border); border-radius:10px; padding:10px; position:relative; transition:transform .15s,border-color .15s,opacity .2s; outline:none; }
+    .card.clickable { cursor:pointer; }
+    .card.clickable:hover { transform:translateY(-2px); border-color:var(--accent); }
+    .card.banned { opacity:.35; border-color:var(--red); filter:grayscale(85%); }
+    .card.selected { border-color:var(--green); box-shadow:0 0 0 2px rgba(63,185,80,.35); }
+    .card img { width:100%; height:150px; object-fit:contain; background:#090b0f; border-radius:6px; }
+    .title { font-weight:700; font-size:13px; margin:8px 0 4px; min-height:36px; }
+    .meta { font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px; }
+    .badge { background:#252c3b; color:#cfd8e3; padding:2px 6px; border-radius:4px; font-size:11px; }
+    .order-tag { position:absolute; top:8px; right:8px; background:var(--green); color:#000; font-weight:800; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; }
+    .mods { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:6px 0 16px; }
+    .mod { background:#1a2030; border:1px solid #3a4560; border-radius:10px; padding:10px 12px; font-size:13px; }
+    .mod .mname { font-weight:800; color:var(--gold); }
+    .mod.penalty .mname { color:var(--red); }
+    .mod .mtrig { color:var(--muted); margin-top:2px; }
+    .hl { display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; margin:4px 4px 0 0; }
+    .hl.buff { background:rgba(245,197,66,.18); color:var(--gold); border:1px solid rgba(245,197,66,.5); }
+    .hl.penalty { background:rgba(255,93,93,.15); color:var(--red); border:1px solid rgba(255,93,93,.5); }
+    .card.lit { border-color:rgba(245,197,66,.65); }
+    .modline { font-size:12px; color:var(--gold); margin-top:6px; }
+    .langbtn { border:1px solid var(--border); cursor:pointer; color:var(--text); font-weight:700; }
+    .langbtn:hover { border-color:var(--accent); }
+    .ban-tag { position:absolute; top:8px; right:8px; background:var(--red); color:#fff; font-weight:700; padding:2px 7px; border-radius:4px; font-size:11px; }
+    .btn { background:var(--accent); color:#05101c; border:0; border-radius:8px; padding:10px 18px; font-weight:700; cursor:pointer; font-size:14px; }
+    .btn:disabled { opacity:.4; cursor:not-allowed; }
+    .btn.sec { background:#272e3d; color:var(--text); }
+    .arena { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; background:#141820; border:1px solid var(--border); border-radius:12px; padding:14px; margin:12px 0; }
+    .fighter { text-align:center; padding:8px; border-radius:8px; border:2px solid transparent; transition:transform .35s,opacity .35s; }
+    .fighter img { width:100%; max-height:170px; object-fit:contain; background:#090b0f; border-radius:6px; }
+    .fighter.clash { animation:clashShake .35s ease; }
+    .fighter.shattered { opacity:.42; transform:scale(.94) rotate(-2deg); border-color:var(--red); }
+    .fighter.survived { opacity:1; transform:scale(1.02); border-color:var(--green); }
+    @keyframes clashShake { 0%,100%{transform:translateX(0)} 35%{transform:translateX(12px)} 70%{transform:translateX(-10px)} }
+    .fighter { position:relative; }
+    .fighter.facedown { opacity:.15; transform:rotateY(90deg); }
+    .fighter.flip { animation:flipIn .8s ease-out; }
+    @keyframes flipIn { 0% { opacity:.15; transform:rotateY(90deg); } 100% { opacity:1; transform:none; } }
+    .tier-glow-N { box-shadow:0 0 8px rgba(160,170,185,.5); }
+    .tier-glow-R { box-shadow:0 0 10px rgba(88,166,255,.7); }
+    .tier-glow-SR { box-shadow:0 0 12px rgba(180,120,255,.8); }
+    .tier-glow-SSR { box-shadow:0 0 14px rgba(255,150,60,.9); }
+    .tier-glow-UR { box-shadow:0 0 18px rgba(245,197,66,1); }
+    .arena.shake { animation:arenaShake .2s linear 5; }
+    @keyframes arenaShake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+    .pop { position:absolute; left:50%; top:28%; font-weight:900; font-size:20px; color:#ff5d5d; pointer-events:none; text-shadow:0 2px 4px #000; animation:popUp .65s ease-out forwards; white-space:nowrap; }
+    .pop.crit { color:var(--gold); font-size:25px; }
+    .pop.miss { color:#8ab4f8; font-size:16px; }
+    @keyframes popUp { 0% { opacity:0; transform:translate(-50%,10px) scale(.8); } 20% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-34px) scale(1.1); } }
+    .later { opacity:0; transition:opacity .3s; }
+    .later.shown { opacity:1; }
+    .stamp { animation:stampIn .5s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes stampIn { 0% { transform:scale(2.2); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+    .caps span { display:inline-block; background:#232936; border:1px solid var(--border); border-radius:999px; padding:4px 10px; margin:4px 6px 0 0; font-size:12px; }
+    .reveal-bar { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-bottom:6px; }
+    .reveal-bar button { background:#232936; color:var(--text); border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer; }
+    details.rlog { font-size:12px; color:var(--muted); margin-top:-6px; margin-bottom:10px; }
+    details.rlog summary { cursor:pointer; }
+    .opp { font-size:13px; color:var(--muted); margin:0 0 10px; }
+    .hpbar { height:10px; background:#2b3242; border-radius:999px; overflow:hidden; margin:6px 0; }
+    .hpfill { height:100%; background:var(--green); transition:width .35s; }
+    .sum-hero { text-align:center; background:linear-gradient(180deg,#1d2433,#141820); border:1px solid #3a4560; border-radius:14px; padding:22px 16px; }
+    .sum-record { font-size:44px; font-weight:900; color:var(--gold); margin:6px 0; }
+    .sum-rank { font-size:20px; font-weight:800; }
+    .sum-rank-sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    .sum-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:14px 0; }
+    .sum-stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; }
+    .sum-stat b { display:block; font-size:22px; color:var(--text); }
+    .sum-stat span { font-size:12px; color:var(--muted); }
+    .sum-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin:12px 0; }
+    .sum-pair { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; text-align:center; margin-top:8px; }
+    .sum-pair img { width:100%; max-height:150px; object-fit:contain; background:#090b0f; border-radius:6px; }
+    .survey { background:#181d28; border:1px solid var(--accent); border-radius:12px; padding:16px; margin-top:16px; }
+    .rate-row { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 12px; }
+    .rate-btn { background:#242b3a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+    .rate-btn.active { background:var(--accent); color:#000; border-color:var(--accent); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); display:flex; align-items:center; justify-content:center; padding:16px; z-index:99; }
+    .modal { max-width:460px; width:100%; background:#181c24; border:1px solid var(--border); border-radius:12px; padding:20px; }
+    .studio { background:#141822; border:1px solid #2e374a; border-radius:12px; padding:14px; margin:14px 0; }
+    .studio-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .tab-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .chip-btn { background:#232936; color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 11px; font-size:12px; font-weight:700; cursor:pointer; }
+    .chip-btn.active { background:var(--gold); color:#111; border-color:var(--gold); }
+    .chip-btn.locked { border-style:dashed; border-color:rgba(245,197,66,.55); color:#f5d57a; }
+    .chip-btn.locked.active { background:rgba(245,197,66,.22); color:var(--gold); border-color:var(--gold); }
+    .unlock-banner { background:rgba(245,197,66,.12); border:1px dashed var(--gold); border-radius:8px; padding:8px 12px; font-size:12px; color:#fae08c; margin:8px 0 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .preview-wrap { text-align:center; background:#090b10; border:1px solid #232a38; border-radius:8px; padding:8px; margin-bottom:10px; }
+    .preview-wrap img { max-width:100%; max-height:380px; border-radius:6px; display:block; margin:0 auto; }
+    footer { margin-top:32px; padding-top:14px; border-top:1px solid var(--border); font-size:11px; color:var(--muted); text-align:center; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><strong id="gameTitle">Curio Clash</strong> <span class="pill" id="playtestPill">Playtest v0.7</span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="pill langbtn" id="rulesBtn" onclick="openOnboard()">? Rules</button>
+      <button class="pill langbtn" id="langBtn" onclick="toggleLang()">中文</button>
+      <div class="pill" id="duelBadge">Duel #1 / 6</div>
+    </div>
+  </header>
+
+  <div id="stage"></div>
+
+  <footer id="footerText"></footer>
+</div>
+
+<div class="modal-bg" id="onboardModal" style="display:none">
+  <div class="modal" id="onboardBody"></div>
+</div>
+
+<script>
+const R2_BASE = "https://pub-e18ef64379f94ee092e74c06a86f19ad.r2.dev/webp";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let sessionId = localStorage.getItem("p0_sid") || crypto.randomUUID();
+localStorage.setItem("p0_sid", sessionId);
+let duelIdx = +(localStorage.getItem("p0_duel") || 1);
+
+// ---------------------------------------------------------------- 国际化：en / zh
+const I18N = {
+  en: {
+    pageTitle: "Curio Clash — After-Hours Artifact Brawl",
+    title: "Curio Clash", playtest: "Playtest v0.7", langBtn: "中文", rulesBtn: "? Rules",
+    duel: (n) => `Duel #${n} / 6`, bonusDuel: (n) => `Bonus Duel #${n}`,
+    loading: "Loading cards...", dealing: "Dealing blind museum crates...", resolving: "Resolving simultaneous clash...",
+    footer: "Unofficial playtest project using Open Access public domain data from The Met. Not affiliated with or endorsed by The Metropolitan Museum of Art.",
+    rulesTitle: "30-Second Rules",
+    rules: [
+      "<strong>Size triangle:</strong> 🗿 Giants (60 cm+) beat 📦 mid-size, mid-size beats ✋ palm-size (under 15 cm), and palm-size beats giants 10× their size by slipping through the cracks.",
+      "<strong>Bigger = more HP, smaller = more crits.</strong> The smaller artifact often strikes first — and a first-strike KO means no hit back.",
+      "<strong>Older within its own collection = hits harder.</strong> Rarity is cosmetic: it never adds power.",
+      "<strong>Each duel:</strong> you both draw 5, ban 1 of the opponent's, then send 3 of your remaining 4 into Bouts 1 → 2 → 3. From Duel 3, each Bout gets an exhibit modifier — cards that match it glow.",
+    ],
+    rulesNote: "Stats and rarities are hidden before battle! Guess from each artifact's photo, real size, and year.",
+    gotIt: "Got it — Start!",
+    errGeneric: "Something went wrong", dealNew: "Deal a new duel",
+    modsTitle: "Tonight's exhibit modifiers",
+    modsHint: "(✦ = your card matches, ▼ = penalty; comparison modifiers are checked when cards meet)",
+    warmup: "Warm-up duel: no exhibit modifiers yet (they start from Duel 3).",
+    bout: (n) => `Bout ${n}`,
+    step1: (t) => `<strong>Step 1:</strong> Curator Bot banned <em>${t}</em>. Click <strong>1 Bot card</strong> to BAN:`,
+    step2: "<strong>Step 2:</strong> Pick <strong>3 of your 4 remaining cards</strong> in <strong>Bout 1 → 2 → 3</strong> order:",
+    clash: "CLASH! (Reveal Stats &amp; Fight)", resetOrder: "Reset Order",
+    botBannedTag: "BOT BANNED", youBannedTag: "YOU BANNED",
+    you: "You", bot: "Bot", and: " & ",
+    appliedTo: (w) => `applied to ${w}`, noOne: "no one matched",
+    ankle: (mine) => `🦶 Ankle-Breaker: ${mine ? "your" : "Bot's"} palm-size piece slips through the giant's cracks`,
+    firstKO: "⚡ First-strike KO — no hit back",
+    coinFlip: (w) => `🪙 Exact Tie — Coin Flip: ${w} WON!`,
+    mutual: (w, a, b) => `💥 Mutual KO! ${w} fell shallower (${a} vs ${b} HP)`,
+    youWin: (n) => `✅ YOU WIN in ${n} rounds`, botWins: (n) => `❌ BOT WINS in ${n} rounds`,
+    iconic: "⭐ICONIC ", hp: "HP", atk: "ATK", crit: "CRIT",
+    matchWon: "🏆 Match Won", matchLost: "💀 Match Lost",
+    highlight: (n) => `Highlight (Bout ${n}):`,
+    savePng: "📥 Save PNG", copyShare: "📋 Copy / Share",
+    saveUnlockPng: "🔓 Save & Unlock Clean PNG", copyUnlockShare: "🔓 Share & Unlock Clean PNG",
+    studioTitle: "Meme Battle Report Studio",
+    modeCard: "🖼️ 16:9 Scale Card", modeReceipt: "🧾 Incident Receipt",
+    stampLabel: "Stamp:",
+    stamps: {
+      default: "Default",
+      skill: "SKILL ISSUE",
+      giftshop: "GIFT SHOP JUNK",
+      emotional: "EMOTIONAL DAMAGE",
+    },
+    stampUnlockedToast: "🎉 All Roast Stamps permanently unlocked! Clean image ready.",
+    unlockHint: "Previewing locked Roast Stamp — save or share 1 battle report to unlock all 3 Roast Stamps permanently right now!",
+    lockedWatermark: "PREVIEW · SHARE 1× TO UNLOCK",
+    scaleBarTitle: "TRUE PHYSICAL SCALE · VS 175 cm NIGHT GUARD",
+    guardLabel: "175 cm Guard",
+    stampGiftShopSolo: "SOLOED BY GIFT SHOP JUNK",
+    receiptHeader: "CURIO CLASH · AFTER-HOURS INCIDENT REPORT",
+    receiptSub: "NIGHT SHIFT DAMAGE LEDGER",
+    receiptDust: "Sweeping shattered pottery dust",
+    receiptAnkle: "Giant pedestal ankle repair",
+    receiptTherapy: "Night guard emotional support",
+    receiptCurator: "Curator emotional damage",
+    receiptPriceless: "PRICELESS",
+    receiptTotal: "INSURANCE DEDUCTIBLE",
+    q1: "1. How funny / entertaining was this clash? (1 = Boring, 5 = Hilarious)",
+    q2: "2. Both cards hit ≤0 HP in a Mutual KO, and the shallower overkill won. Did that feel fair?",
+    fair: { fair: "FAIR", neutral: "NEUTRAL", unfair: "UNFAIR" },
+    submitNext: "Submit &amp; Next Duel", credits: "Featured credits:",
+    rendering: "Image still rendering, try again in 1s.", saved: "Saved 1 PNG!", shared: "Shared!",
+    copied: "Copied 1 image! (Ctrl/Cmd+V to paste)", copyBlocked: "Copy blocked by browser — use Save PNG.",
+    stampWin: "WINNER", stampWinMutual: "LESS SHATTERED", stampLose: "DEFEATED", stampLoseMutual: "SHATTERED",
+    hpLeft: (h) => `${h} HP left`, hpOnly: (h) => `${h} HP`, sizeQ: "Size ?",
+    shareDisclaimer: "Unofficial playtest using Met Open Access data. Not affiliated with or endorsed by The Metropolitan Museum of Art.",
+    sharePlay: (host) => `Play Curio Clash → ${host}`,
+    sizeUnknown: "Size: Unknown", palm: "Palm", mid: "Mid", giant: "Giant",
+    errors: {},
+    sumBadge: "Exhibition Recap", sumTitle: (n) => `${n} duels done — here's your exhibition recap`,
+    sumRecord: (w, l) => `${w} W – ${l} L`,
+    ranks: [
+      ["Night-Shift Guard", "The artifacts fought back. Maybe guard the gift shop instead?"],
+      ["Docent in Training", "You know which end of the vase goes up. Mostly."],
+      ["Junior Curator", "A respectable showing — the board is cautiously optimistic."],
+      ["Senior Curator", "Your exhibits hit hard and fell gracefully."],
+      ["Chief Curator", "The masterpieces fear you. So do the pots."],
+    ],
+    statBouts: "Bouts won", statMods: "Modifiers hit", statMutual: "Mutual KOs", statAnkle: "Ankle-Breaker wins",
+    upsetTitle: "🏆 Biggest upset",
+    upsetLine: (a, b, x) => `Your ${a} toppled a ${b} opponent — ${x}× its size.`,
+    funnyTitle: (n) => `😂 Funniest duel (Duel ${n})`,
+    sumShareHint: "Share your recap — or keep playing bonus duels.",
+    saveRecap: "📥 Save recap PNG", shareRecap: "📋 Copy / Share recap", keepPlaying: "Keep playing ▶",
+    cardTitle: "Exhibition Recap", cardBouts: (w, n) => `${w}/${n} bouts won`,
+    cardUpset: (a, b, x) => `${a} beat ${b} (${x}× bigger)`,
+    opponent: (n, b) => `Opponent: <strong>${n}</strong> — ${b}`,
+    instant: (on) => `⚡ Instant: ${on ? "ON" : "OFF"}`, skip: "Skip ▶▶", logToggle: "Round-by-round log",
+    capMutual: (n) => `💥 Mutual KO ×${n}`, capAnkle: (n) => `🦶 Ankle-Breaker ×${n}`, capMods: (n) => `✦ Modifiers hit ×${n}`,
+    capFirst: (n) => `⚡ First-strike KO ×${n}`, capCrits: (n) => `🎯 Crits ×${n}`,
+    popCrit: "CRIT", popMiss: "MISS", round: (r) => `R${r}`, struckFirst: (w) => `${w} struck first`, critTag: " crit", dodgeTag: " dodged",
+  },
+  zh: {
+    pageTitle: "奇珍对撞 Curio Clash — 闭馆后的文物群架",
+    title: "奇珍对撞", playtest: "试玩版 v0.7", langBtn: "EN", rulesBtn: "? 规则",
+    duel: (n) => `第 ${n} / 6 局`, bonusDuel: (n) => `加赛第 ${n} 局`,
+    loading: "正在加载卡牌…", dealing: "正在撬开博物馆盲箱…", resolving: "正在结算对撞…",
+    footer: "非官方试玩项目，使用大都会艺术博物馆（The Met）开放获取的公有领域数据，与大都会艺术博物馆无关联，也未获其认可。",
+    rulesTitle: "30 秒看懂规则",
+    rules: [
+      "<strong>体型克制：</strong>🗿 巨物（60 cm 以上）克 📦 中型，中型克 ✋ 掌心件（15 cm 以下），掌心件遇到比自己大 10 倍的巨物时专钻缝隙，反克巨物。",
+      "<strong>越大血越厚，越小越容易暴击。</strong>小的一方常常抢先出手，先手打倒对方，对方就不能还手。",
+      "<strong>在本部门里越古老，攻击越高。</strong>稀有度只是外观，不加战力。",
+      "<strong>每局流程：</strong>双方各抽 5 张，各 ban 掉对手 1 张，再从剩下的 4 张里选 3 张，依次派到第 1 → 2 → 3 场。从第 3 局起，每场挂一个展台词条，符合条件的卡会发光。",
+    ],
+    rulesNote: "开战前看不到面板和稀有度！只能根据藏品照片、真实尺寸和年代来猜。",
+    gotIt: "明白了，开始！",
+    errGeneric: "出了点问题", dealNew: "重新发牌",
+    modsTitle: "今晚的展台词条",
+    modsHint: "（✦ = 你的卡符合条件，▼ = 减益；比较型词条要等双方亮牌时才判定）",
+    warmup: "热身局：还没有展台词条（从第 3 局开始）。",
+    bout: (n) => `第 ${n} 场`,
+    step1: (t) => `<strong>第 1 步：</strong>策展人 Bot ban 掉了你的 <em>${t}</em>。点 <strong>Bot 的 1 张卡</strong> ban 掉它：`,
+    step2: "<strong>第 2 步：</strong>从你剩下的 4 张里<strong>选 3 张</strong>，按<strong>第 1 → 2 → 3 场</strong>的顺序点：",
+    clash: "开打！（亮出面板）", resetOrder: "重新选择",
+    botBannedTag: "被 BOT BAN", youBannedTag: "你 BAN 的",
+    you: "你", bot: "Bot", and: "和",
+    appliedTo: (w) => `${w}生效`, noOne: "双方都没命中",
+    ankle: (mine) => `🦶 钻缝修脚：${mine ? "你的" : "Bot 的"}掌心件专钻巨物的缝`,
+    firstKO: "⚡ 先手击倒，对方没能还手",
+    coinFlip: (w) => `🪙 完全打平，掷硬币：${w}获胜！`,
+    mutual: (w, a, b) => `💥 同归于尽！${w}碎得更浅（${a} 对 ${b} HP）`,
+    youWin: (n) => `✅ 你赢了，用时 ${n} 回合`, botWins: (n) => `❌ Bot 赢了，用时 ${n} 回合`,
+    iconic: "⭐镇馆 ", hp: "生命", atk: "攻击", crit: "暴击",
+    matchWon: "🏆 本局获胜", matchLost: "💀 本局落败",
+    highlight: (n) => `高光（第 ${n} 场）：`,
+    savePng: "📥 保存图片", copyShare: "📋 复制 / 分享",
+    saveUnlockPng: "🔓 保存并立即去水印解锁", copyUnlockShare: "🔓 分享并立即去水印解锁",
+    studioTitle: "战报梗图工作台",
+    modeCard: "🖼️ 16:9 比例尺横卡", modeReceipt: "🧾 博物馆事故小票",
+    stampLabel: "红章：",
+    stamps: {
+      default: "默认",
+      skill: "菜就多练",
+      giftshop: "滚去纪念品店",
+      emotional: "精神破防",
+    },
+    stampUnlockedToast: "🎉 全部 3 枚毒舌处刑红章已永久解锁！无水印成图已就绪。",
+    unlockHint: "正在预览锁定毒舌红章——保存或复制分享任意 1 张战报，马上永久解锁全部 3 枚红章并去水印！",
+    lockedWatermark: "锁定预览 · 分享 1 次立解",
+    scaleBarTitle: "真实物理比例尺 · 对比 175 cm 夜班保安",
+    guardLabel: "175 cm 保安",
+    stampGiftShopSolo: "地摊货单杀名作",
+    receiptHeader: "奇珍对撞 · 闭馆夜班事故赔偿单",
+    receiptSub: "展厅损毁明细清单",
+    receiptDust: "清扫碎陶片与文物粉尘",
+    receiptAnkle: "巨型展台修脚修补费",
+    receiptTherapy: "夜班保安心理疏导费",
+    receiptCurator: "策展人精神损失费",
+    receiptPriceless: "无价",
+    receiptTotal: "博物馆保险自付额",
+    q1: "1. 这局对撞有多好笑 / 好玩？（1 = 无聊，5 = 笑死）",
+    q2: "2. 刚才双方都被打到 ≤0 HP（同归于尽），碎得更浅的一方获胜。你觉得公平吗？",
+    fair: { fair: "公平", neutral: "一般", unfair: "不公平" },
+    submitNext: "提交，下一局", credits: "藏品来源：",
+    rendering: "图片还在生成，1 秒后再试。", saved: "已保存 1 张图片！", shared: "已分享！",
+    copied: "已复制图片！（Ctrl/Cmd+V 粘贴）", copyBlocked: "浏览器不允许复制，请用“保存图片”。",
+    stampWin: "胜者", stampWinMutual: "碎得更浅", stampLose: "落败", stampLoseMutual: "碎了",
+    hpLeft: (h) => `剩 ${h} HP`, hpOnly: (h) => `${h} HP`, sizeQ: "尺寸未知",
+    shareDisclaimer: "非官方试玩，使用大都会艺术博物馆开放获取数据，与该馆无关联，也未获其认可。",
+    sharePlay: (host) => `来玩奇珍对撞 Curio Clash → ${host}`,
+    sizeUnknown: "尺寸未知", palm: "掌心", mid: "中型", giant: "巨物",
+    sumBadge: "展期小结", sumTitle: (n) => `${n} 局打完了，这是你的展期小结`,
+    sumRecord: (w, l) => `${w} 胜 ${l} 负`,
+    ranks: [
+      ["夜班保安", "藏品们集体造反了。要不先去看着纪念品商店？"],
+      ["实习讲解员", "你已经分得清花瓶哪头朝上了，大部分时候。"],
+      ["见习策展人", "成绩体面，理事会表示谨慎乐观。"],
+      ["资深策展人", "你的展品出手够狠，倒下也够体面。"],
+      ["金牌策展人", "名画见了你发抖，陶罐也是。"],
+    ],
+    statBouts: "赢下的场次", statMods: "命中的词条", statMutual: "同归于尽", statAnkle: "钻缝修脚得手",
+    upsetTitle: "🏆 最大冷门",
+    upsetLine: (a, b, x) => `你 ${a} 的藏品，放倒了 ${b} 的对手——对方是它的 ${x} 倍大。`,
+    funnyTitle: (n) => `😂 最好笑的一局（第 ${n} 局）`,
+    sumShareHint: "把小结分享出去，或者继续加赛。",
+    saveRecap: "📥 保存小结图", shareRecap: "📋 复制 / 分享小结", keepPlaying: "继续加赛 ▶",
+    cardTitle: "展期小结", cardBouts: (w, n) => `赢下 ${w}/${n} 场`,
+    cardUpset: (a, b, x) => `${a} 放倒了 ${b}（大 ${x} 倍）`,
+    opponent: (n, b) => `对手：<strong>${n}</strong>——${b}`,
+    instant: (on) => `⚡ 秒出结果：${on ? "开" : "关"}`, skip: "跳过 ▶▶", logToggle: "逐回合战报",
+    capMutual: (n) => `💥 同归于尽 ×${n}`, capAnkle: (n) => `🦶 钻缝修脚 ×${n}`, capMods: (n) => `✦ 命中词条 ×${n}`,
+    capFirst: (n) => `⚡ 先手击倒 ×${n}`, capCrits: (n) => `🎯 暴击 ×${n}`,
+    popCrit: "暴击", popMiss: "闪避", round: (r) => `第 ${r} 回合`, struckFirst: (w) => `${w}抢先出手`, critTag: " 暴击", dodgeTag: " 被闪避",
+    errors: {
+      "Server is not configured": "服务器还没配置好",
+      "Invalid match token": "对局凭证无效",
+      "This duel expired — please deal a new one": "这局已过期，请重新发牌",
+      "Invalid opponent ban": "ban 的卡不对",
+      "Invalid card order": "出战顺序不对",
+      "This duel was already played": "这局已经结算过了",
+    },
+    depts: {
+      "Ancient West Asian Art": "古代西亚艺术部", "Arms and Armor": "武器盔甲部", "Asian Art": "亚洲艺术部",
+      "Costume Institute": "服装学院", "Drawings and Prints": "素描版画部", "Egyptian Art": "埃及艺术部",
+      "European Paintings": "欧洲绘画部", "European Sculpture and Decorative Arts": "欧洲雕塑与装饰艺术部",
+      "Greek and Roman Art": "希腊罗马艺术部", "Islamic Art": "伊斯兰艺术部", "Medieval Art": "中世纪艺术部",
+      "Modern and Contemporary Art": "现当代艺术部", "Musical Instruments": "乐器部", "Photographs": "摄影部",
+      "Robert Lehman Collection": "罗伯特·雷曼收藏", "The American Wing": "美国馆", "The Cloisters": "修道院分馆",
+      "The Libraries": "图书馆",
+    },
+  },
+};
+let lang = localStorage.getItem("p0_lang") || ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+const T = () => I18N[lang];
+// 词条 / 高光文案：服务端两种语言都给，按当前语言取
+const L = (obj, key) => (lang === "zh" && obj[`${key}_zh`]) ? obj[`${key}_zh`] : obj[key];
+const deptName = (d) => (T().depts && T().depts[d]) || d;
+const yearText = (y) => lang === "zh" ? String(y ?? "").replace(/^(\d+)\s*BCE$/, "公元前 $1 年") : y;
+const errText = (m) => (m && T().errors[m]) || m || T().errGeneric;
+
+function applyStatic() {
+  const t = T();
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = t.pageTitle;
+  document.getElementById("gameTitle").textContent = t.title;
+  document.getElementById("playtestPill").textContent = t.playtest;
+  document.getElementById("rulesBtn").textContent = t.rulesBtn;
+  document.getElementById("langBtn").textContent = t.langBtn;
+  document.getElementById("footerText").textContent = t.footer;
+  document.getElementById("duelBadge").textContent = duelIdx <= 6 ? t.duel(duelIdx) : t.bonusDuel(duelIdx);
+  document.getElementById("onboardBody").innerHTML = `
+    <h3 style="margin-top:0">${t.rulesTitle}</h3>
+    ${t.rules.map((r, i) => `<p>${i + 1}. ${r}</p>`).join("")}
+    <p style="color:var(--muted);font-size:13px">${t.rulesNote}</p>
+    <button class="btn" onclick="closeOnboard()">${t.gotIt}</button>`;
+}
+
+function toggleLang() {
+  lang = lang === "zh" ? "en" : "zh";
+  localStorage.setItem("p0_lang", lang);
+  applyStatic();
+  if (showingSummary) {
+    renderSummary();
+    readyShareBlob = null;
+    preRenderSummaryCard(summaryData());
+  } else if (currentResult) {
+    renderResult();
+    readyShareBlob = null;
+    preRenderShareCard(currentResult);
+  } else if (currentDeal) {
+    renderDraft();
+  }
+}
+
+applyStatic();
+if (!localStorage.getItem("p0_seen_guide")) {
+  document.getElementById("onboardModal").style.display = "flex";
+}
+function openOnboard() {
+  document.getElementById("onboardModal").style.display = "flex";
+}
+function closeOnboard() {
+  localStorage.setItem("p0_seen_guide", "1");
+  document.getElementById("onboardModal").style.display = "none";
+}
+
+function sizeBadge(cm) {
+  const t = T();
+  if (!cm) return t.sizeUnknown;
+  const r = Math.round(cm);
+  if (cm < 15) return `✋ ${r} cm (${t.palm})`;
+  if (cm < 60) return `📦 ${r} cm (${t.mid})`;
+  return `🗿 ${r} cm (${t.giant})`;
+}
+
+let currentDeal = null;
+let banOppIid = null;
+let myOrder = [];
+let readyShareBlob = null;
+let previewObjUrl = null;
+let shareGen = 0; // 分享图生成编号：页面切换后，旧的异步生成结果作废
+let shareMode = "card"; // "card" (16:9 比例尺横卡) | "receipt" (热敏纸事故小票)
+let shareStamp = "default"; // "default" | "skill" | "giftshop" | "emotional"
+let stampsUnlocked = localStorage.getItem("p0_stamps_unlocked") === "1";
+let loggedStampPreview = false;
+let loggedReceiptView = false;
+let currentResult = null;
+let selectedFunny = 0;
+let selectedFair = "";
+let sharedThisDuel = false;
+
+function preloadCards(cards) {
+  for (const c of cards || []) {
+    if (!c || !c.img_url) continue;
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.src = c.img_url;
+  }
+}
+
+async function startDuel() {
+  banOppIid = null;
+  myOrder = [];
+  readyShareBlob = null;
+  if (previewObjUrl) { URL.revokeObjectURL(previewObjUrl); previewObjUrl = null; }
+  shareMode = "card";
+  shareStamp = "default";
+  loggedStampPreview = false;
+  loggedReceiptView = false;
+  selectedFunny = 0;
+  selectedFair = "";
+  sharedThisDuel = false;
+  showingSummary = false;
+  shareGen++;
+  currentDeal = null;
+  currentResult = null;
+  applyStatic();
+  document.getElementById("stage").innerHTML = `<p>${T().dealing}</p>`;
+
+  const res = await fetch("/api/deal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, duel_idx: duelIdx }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.token) return showError(data.error);
+  currentDeal = data;
+  preloadCards([...(data.player_hand || []), ...(data.bot_hand || [])]);
+  renderDraft();
+}
+
+function showError(msg) {
+  document.getElementById("stage").innerHTML =
+    `<p>${esc(errText(msg))}</p><button class="btn" onclick="startDuel()">${T().dealNew}</button>`;
+}
+
+function renderDraft() {
+  const d = currentDeal;
+  const botBannedCard = d.player_hand.find((c) => c.iid === d.bot_banned_iid);
+  const canFight = banOppIid !== null && myOrder.length === 3;
+
+  const mods = d.modifiers || [];
+  const hlChips = (c) => (c.mod_hl || []).map((h, i) => h
+    ? `<span class="hl ${h}" title="${esc(L(mods[i], "name"))}">${T().bout(i + 1)} ${h === "buff" ? "✦" : "▼"}</span>` : "").join("");
+  const renderCard = (c, side) => {
+    const isBotBanned = side === "player" && c.iid === d.bot_banned_iid;
+    const isMyBan = side === "bot" && c.iid === banOppIid;
+    const ordIdx = side === "player" ? myOrder.indexOf(c.iid) : -1;
+    const cls = ["card"];
+    if (!isBotBanned) cls.push("clickable");
+    if ((c.mod_hl || []).includes("buff")) cls.push("lit");
+    if (isBotBanned || isMyBan) cls.push("banned");
+    if (ordIdx >= 0) cls.push("selected");
+    return `
+      <div class="${cls.join(" ")}" onclick="${side === "bot" ? `pickBan(${c.iid})` : (!isBotBanned ? `toggleOrder(${c.iid})` : "")}">
+        ${isBotBanned ? `<div class="ban-tag">${T().botBannedTag}</div>` : ""}
+        ${isMyBan ? `<div class="ban-tag">${T().youBannedTag}</div>` : ""}
+        ${ordIdx >= 0 ? `<div class="order-tag">${ordIdx + 1}</div>` : ""}
+        <img src="${c.img_url}" crossorigin="anonymous" alt="${esc(c.short_title)}" />
+        <div class="title">${esc(c.short_title)}</div>
+        <div class="meta">
+          <span class="badge">${sizeBadge(c.max_dim_cm)}</span>
+          <span class="badge">${esc(yearText(c.year_display))}</span>
+          <span class="badge">${esc(deptName(c.department))}</span>
+        </div>
+        <div>${hlChips(c)}</div>
+      </div>`;
+  };
+
+  const modsHtml = mods.length ? `
+    <p><strong>${T().modsTitle}</strong> <span style="color:var(--muted);font-size:13px">${T().modsHint}</span></p>
+    <div class="mods">${mods.map((m) => `
+      <div class="mod ${m.penalty ? "penalty" : ""}">
+        <div>${T().bout(m.bout)} · <span class="mname">${esc(L(m, "name"))}</span></div>
+        <div class="mtrig">${esc(L(m, "trigger"))}</div>
+        <div>${esc(L(m, "effect"))}</div>
+      </div>`).join("")}</div>` : `<p style="color:var(--muted);font-size:13px">${T().warmup}</p>`;
+
+  document.getElementById("stage").innerHTML = `
+    ${d.bot ? `<p class="opp">${T().opponent(esc(L(d.bot, "name")), esc(L(d.bot, "blurb")))}</p>` : ""}
+    ${modsHtml}
+    <p>${T().step1(esc(botBannedCard?.short_title))}</p>
+    <div class="grid4">${d.bot_hand.map((c) => renderCard(c, "bot")).join("")}</div>
+    <p style="margin-top:18px">${T().step2}</p>
+    <div class="grid4">${d.player_hand.map((c) => renderCard(c, "player")).join("")}</div>
+    <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+      <button class="btn" ${canFight ? "" : "disabled"} onclick="runBattle()">${T().clash}</button>
+      <button class="btn sec" onclick="myOrder=[];renderDraft()">${T().resetOrder}</button>
+    </div>`;
+}
+
+function pickBan(iid) {
+  banOppIid = iid;
+  renderDraft();
+}
+
+function toggleOrder(iid) {
+  const idx = myOrder.indexOf(iid);
+  if (idx >= 0) myOrder.splice(idx, 1);
+  else if (myOrder.length < 3) myOrder.push(iid);
+  renderDraft();
+}
+
+async function runBattle() {
+  document.getElementById("stage").innerHTML = `<p>${T().resolving}</p>`;
+  const res = await fetch("/api/resolve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: currentDeal.token, ban_opp_iid: banOppIid, order: myOrder, lang }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.rounds) return showError(data.error);
+  currentResult = data;
+  recordDuel(data, duelIdx);
+  renderResult(true);
+  preRenderShareCard(currentResult);
+}
+
+// ---------------------------------------------------------------- 结算页 + 4.5 秒开奖演出
+// 0.8s 翻牌亮稀有度光效 → 3 个 Bout 各 1.0s 抖屏冲撞跳字 → 0.7s 盖章与触发统计胶囊。⚡ 秒出结果开关记在 localStorage。
+let instantReveal = localStorage.getItem("p0_instant") === "1";
+let revealRun = 0; // 演出编号：重新渲染 / 跳过时，旧的演出立即停止
+
+function fighterHtml(card, sim, side, i, t, animate) {
+  const hp = side === "A" ? sim.hpA : sim.hpB;
+  const max = side === "A" ? sim.maxA : sim.maxB;
+  const won = side === "A" ? sim.aWins : !sim.aWins;
+  const state = sim.isMutualKO ? (won ? "shattered survived" : "shattered") : (won ? "survived" : "shattered");
+  const pct = Math.max(0, Math.round((hp / max) * 100));
+  return `
+        <div class="fighter ${animate ? "facedown" : `clash ${state}`}" id="f${side}${i}" data-state="${state}">
+          <div class="badge" id="tb${side}${i}" style="margin-bottom:4px">${card.iconic ? t.iconic : ""}${card.tier}</div>
+          <img src="${R2_BASE}/${card.iid}.webp" crossorigin="anonymous" />
+          <div class="title">${esc(card.short_title)}</div>
+          <div class="hpbar"><div class="hpfill" id="hp${side}${i}" style="width:${animate ? 100 : pct}%"></div></div>
+          <div style="font-size:12px">${t.hp} <span id="hpt${side}${i}">${animate ? max : hp}</span>/${max} · ${t.atk} ${card.atk} · ${t.crit} ${card.crit}%</div>
+          <div class="meta" style="justify-content:center;margin-top:4px"><span class="badge">${sizeBadge(card.max_dim_cm)}</span><span class="badge">${esc(yearText(card.year_display))}</span></div>
+        </div>`;
+}
+
+function roundLogHtml(rd, t) {
+  return rd.sim.log.map((e) => {
+    const a = `${t.you} → ${e.dmgA}${e.critA ? t.critTag : ""}${e.dodgeB ? t.dodgeTag : ""}`;
+    const b = `${t.bot} → ${e.dmgB}${e.critB ? t.critTag : ""}${e.dodgeA ? t.dodgeTag : ""}`;
+    const first = e.first ? ` · ${t.struckFirst(e.first === "A" ? t.you : t.bot)}` : "";
+    return `<div>${t.round(e.r)} · ${a} · ${b} · HP ${e.hpA} / ${e.hpB}${first}</div>`;
+  }).join("");
+}
+
+function renderResult(animate = false) {
+  const r = currentResult;
+  const hi = r.rounds[r.highlight_slot - 1];
+  const t = T();
+  revealRun++;
+  animate = animate && !instantReveal;
+  const later = animate ? "later" : "later shown";
+
+  const roundsHtml = r.rounds.map((rd, i) => {
+    const who = [rd.sim.modHitA ? t.you : "", rd.sim.modHitB ? t.bot : ""].filter(Boolean).join(t.and);
+    const modLine = rd.modifier
+      ? `<div class="modline">${esc(L(rd.modifier, "name"))}: ${esc(L(rd.modifier, "effect"))} → ${who ? t.appliedTo(who) : t.noOne}</div>` : "";
+    const notes = [
+      rd.sim.ankleBreaker ? t.ankle(rd.sim.ankleBreaker === "A") : "",
+      rd.sim.firstStrikeKOs ? t.firstKO : "",
+    ].filter(Boolean).map((x) => `<div style="font-size:11px;color:var(--muted);margin-top:4px">${x}</div>`).join("");
+    const statusText = rd.sim.endType === "coin_flip"
+      ? t.coinFlip(rd.sim.aWins ? t.you : t.bot)
+      : rd.sim.isMutualKO
+        ? t.mutual(rd.sim.aWins ? t.you : t.bot, rd.sim.hpA, rd.sim.hpB)
+        : (rd.sim.aWins ? t.youWin : t.botWins)(rd.sim.roundsPlayed);
+    return `
+      <div class="arena" id="arena${i}">
+        ${fighterHtml(rd.player, rd.sim, "A", i, t, animate)}
+        <div style="text-align:center;min-width:110px">
+          <div style="font-weight:800;font-size:16px">${t.bout(rd.slot)}</div>
+          <div class="${later}" id="st${i}">
+            <div style="font-size:12px;color:var(--gold);margin-top:6px">${statusText}</div>
+            ${modLine}${notes}
+          </div>
+        </div>
+        ${fighterHtml(rd.bot, rd.sim, "B", i, t, animate)}
+      </div>
+      <details class="rlog ${later}" id="lg${i}"><summary>${t.logToggle}</summary>${roundLogHtml(rd, t)}</details>`;
+  }).join("");
+
+  const count = (f) => r.rounds.reduce((n, rd) => n + f(rd), 0);
+  const caps = [
+    [count((rd) => (rd.sim.isMutualKO ? 1 : 0)), t.capMutual],
+    [count((rd) => (rd.sim.ankleBreaker ? 1 : 0)), t.capAnkle],
+    [count((rd) => (rd.modifier && !rd.modifier.penalty ? (rd.sim.modHitA ? 1 : 0) + (rd.sim.modHitB ? 1 : 0) : 0)), t.capMods],
+    [count((rd) => rd.sim.firstStrikeKOs), t.capFirst],
+    [count((rd) => rd.sim.log.reduce((n, e) => n + (e.critA ? 1 : 0) + (e.critB ? 1 : 0), 0)), t.capCrits],
+  ].filter(([n]) => n > 0).map(([n, f]) => `<span>${f(n)}</span>`).join("");
+
+  const mutualQuestion = r.has_mutual_ko ? `
+    <div><strong>${t.q2}</strong></div>
+    <div class="rate-row" id="fairRow">
+      ${["fair", "neutral", "unfair"].map((v) => `<button class="rate-btn ${selectedFair === v ? "active" : ""}" onclick="pickFair('${v}',this)">${t.fair[v]}</button>`).join("")}
+    </div>` : "";
+
+  const isLockedPreview = shareMode === "card" && shareStamp !== "default" && !stampsUnlocked;
+  const stampKeys = ["default", "skill", "giftshop", "emotional"];
+  const studioHtml = `
+      <div class="studio" id="shareStudio">
+        <div class="studio-bar">
+          <div class="tab-row">
+            <button class="chip-btn ${shareMode === "card" ? "active" : ""}" onclick="setShareMode('card')">${t.modeCard}</button>
+            <button class="chip-btn ${shareMode === "receipt" ? "active" : ""}" onclick="setShareMode('receipt')">${t.modeReceipt}</button>
+          </div>
+          ${shareMode === "card" ? `<div class="tab-row" style="align-items:center">
+            <span style="font-size:12px;color:var(--muted)">${t.stampLabel}</span>
+            ${stampKeys.map((k) => {
+              const locked = k !== "default" && !stampsUnlocked;
+              return `<button class="chip-btn ${locked ? "locked" : ""} ${shareStamp === k ? "active" : ""}" onclick="setShareStamp('${k}')">${locked ? "🔒 " : ""}${esc(t.stamps[k])}</button>`;
+            }).join("")}
+          </div>` : ""}
+        </div>
+        ${isLockedPreview ? `<div class="unlock-banner"><span>🔓 ${esc(t.unlockHint)}</span></div>` : ""}
+        <div class="preview-wrap"><img id="sharePreview" alt="${esc(t.studioTitle)}" /></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn ${isLockedPreview ? "" : "sec"}" id="dlBtn" onclick="downloadBattleCard()">${isLockedPreview ? t.saveUnlockPng : t.savePng}</button>
+          <button class="btn sec" id="cpBtn" onclick="copyBattleCard()">${isLockedPreview ? t.copyUnlockShare : t.copyShare}</button>
+          <span id="shareStatus" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+      </div>`;
+
+  document.getElementById("stage").innerHTML = `
+    <div class="reveal-bar">
+      ${animate ? `<button id="skipBtn" onclick="skipReveal()">${t.skip}</button>` : ""}
+      <button onclick="toggleInstant()">${t.instant(instantReveal)}</button>
+    </div>
+    <div class="${later}" id="headline">
+      <h2 class="${animate ? "" : ""}">${r.match_win ? t.matchWon : t.matchLost} (${r.player_wins} - ${r.bot_wins})</h2>
+      <div class="caps">${caps}</div>
+      <p style="background:#1c2331;padding:12px;border-radius:8px;border-left:4px solid var(--gold)">
+        <strong>${t.highlight(r.highlight_slot)}</strong> ${esc(L(r, "flavor_copy"))}
+      </p>
+    </div>
+    ${roundsHtml}
+    <div class="${later}" id="afterReveal">
+      ${studioHtml}
+      <div class="survey">
+        <div><strong>${t.q1}</strong></div>
+        <div class="rate-row" id="funnyRow">
+          ${[1, 2, 3, 4, 5].map((n) => `<button class="rate-btn ${selectedFunny === n ? "active" : ""}" onclick="pickFunny(${n},this)">${n}</button>`).join("")}
+        </div>
+        ${mutualQuestion}
+        <button class="btn" id="nextBtn" disabled onclick="submitFeedback()">${t.submitNext}</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px">
+        ${t.credits} #${hi.player.object_id} (${esc(hi.player.credit_line)}) · #${hi.bot.object_id} (${esc(hi.bot.credit_line)})
+      </p>
+    </div>`;
+  syncPreviewImage();
+  checkCanSubmit();
+  if (animate) playReveal(revealRun);
+}
+
+function skipReveal() {
+  renderResult(false);
+}
+
+function toggleInstant() {
+  instantReveal = !instantReveal;
+  localStorage.setItem("p0_instant", instantReveal ? "1" : "0");
+  renderResult(false);
+}
+
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+function popNumber(fighterId, text, cls) {
+  const f = document.getElementById(fighterId);
+  if (!f) return;
+  const el = document.createElement("div");
+  el.className = `pop ${cls || ""}`;
+  el.textContent = text;
+  f.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+async function playReveal(run) {
+  const r = currentResult;
+  const t = T();
+  const alive = () => run === revealRun && document.getElementById("arena0");
+  const $ = (id) => document.getElementById(id);
+  // ① 0.8s：翻牌 + 稀有度光效
+  r.rounds.forEach((rd, i) => {
+    for (const [side, card] of [["A", rd.player], ["B", rd.bot]]) {
+      $(`f${side}${i}`).classList.remove("facedown");
+      $(`f${side}${i}`).classList.add("flip");
+      $(`tb${side}${i}`).classList.add(`tier-glow-${card.tier}`);
+    }
+  });
+  // 等翻牌动画真正播完（标签页在后台时 CSS 动画会暂停，不能只按计时器走），最多等 1.5s
+  const first = $("fA0");
+  await Promise.race([
+    Promise.all([wait(800), new Promise((res) => first.addEventListener("animationend", res, { once: true }))]),
+    wait(1500),
+  ]);
+  // ② 每个 Bout 1.0s：抖屏 + 按逐回合记录掉血、跳字
+  for (let i = 0; i < r.rounds.length; i++) {
+    if (!alive()) return;
+    const rd = r.rounds[i];
+    const log = rd.sim.log;
+    $(`arena${i}`).classList.add("shake");
+    const step = 800 / Math.max(1, log.length);
+    for (const e of log) {
+      if (!alive()) return;
+      $(`hpA${i}`).style.width = `${Math.max(0, Math.round((e.hpA / rd.sim.maxA) * 100))}%`;
+      $(`hpB${i}`).style.width = `${Math.max(0, Math.round((e.hpB / rd.sim.maxB) * 100))}%`;
+      $(`hptA${i}`).textContent = e.hpA;
+      $(`hptB${i}`).textContent = e.hpB;
+      if (e.dodgeB) popNumber(`fB${i}`, t.popMiss, "miss");
+      else if (e.dmgA > 0) popNumber(`fB${i}`, `${e.critA ? t.popCrit + " " : ""}-${Math.round(e.dmgA)}`, e.critA ? "crit" : "");
+      if (e.dodgeA) popNumber(`fA${i}`, t.popMiss, "miss");
+      else if (e.dmgB > 0) popNumber(`fA${i}`, `${e.critB ? t.popCrit + " " : ""}-${Math.round(e.dmgB)}`, e.critB ? "crit" : "");
+      await wait(step);
+    }
+    if (!alive()) return;
+    for (const side of ["A", "B"]) {
+      const f = $(`f${side}${i}`);
+      f.classList.remove("flip");
+      f.className = `fighter clash ${f.dataset.state}`;
+    }
+    $(`st${i}`).classList.add("shown");
+    $(`lg${i}`).classList.add("shown");
+    await wait(200);
+  }
+  if (!alive()) return;
+  // ③ 0.7s：盖章 + 触发统计胶囊，然后放出分享和问卷
+  const head = $("headline");
+  head.classList.add("shown");
+  head.querySelector("h2").classList.add("stamp");
+  await wait(700);
+  if (!alive()) return;
+  $("afterReveal").classList.add("shown");
+  const skip = $("skipBtn");
+  if (skip) skip.remove();
+}
+
+function pickFunny(n, el) {
+  selectedFunny = n;
+  document.querySelectorAll("#funnyRow .rate-btn").forEach((b) => b.classList.remove("active"));
+  el.classList.add("active");
+  checkCanSubmit();
+}
+function pickFair(val, el) {
+  selectedFair = val;
+  document.querySelectorAll("#fairRow .rate-btn").forEach((b) => b.classList.remove("active"));
+  el.classList.add("active");
+  checkCanSubmit();
+}
+function checkCanSubmit() {
+  const needFair = currentResult.has_mutual_ko;
+  document.getElementById("nextBtn").disabled = !(selectedFunny > 0 && (!needFair || selectedFair));
+}
+
+// ---------------------------------------------------------------- 6 局小结：每局结果存在本地（只存前 6 局）
+const SUMMARY_AT = 6;
+function loadHist() {
+  try { return JSON.parse(localStorage.getItem("p0_hist") || "[]"); } catch { return []; }
+}
+function saveHist(h) {
+  try { localStorage.setItem("p0_hist", JSON.stringify(h)); } catch {}
+}
+function recordDuel(r, idx) {
+  if (idx > SUMMARY_AT) return;
+  const brief = (c) => ({ iid: c.iid, title: c.short_title, cm: c.max_dim_cm });
+  const hi = r.rounds[r.highlight_slot - 1];
+  const entry = {
+    duel: idx, win: !!r.match_win, pW: r.player_wins, bW: r.bot_wins, log_token: r.log_token, funny: 0,
+    flavor: r.flavor_copy, flavor_zh: r.flavor_copy_zh,
+    hi: { player: brief(hi.player), bot: brief(hi.bot), pWon: hi.sim.aWins },
+    mutual: r.rounds.filter((rd) => rd.sim.isMutualKO).length,
+    ankle: r.rounds.filter((rd) => rd.sim.ankleBreaker === "A" && rd.sim.aWins).length,
+    modHits: r.rounds.filter((rd) => rd.modifier && !rd.modifier.penalty && rd.sim.modHitA).length,
+    // 玩家赢下的场次里，对手比自己大多少倍（取最大）
+    upset: r.rounds.filter((rd) => rd.sim.aWins && rd.player.max_dim_cm && rd.bot.max_dim_cm)
+      .map((rd) => ({ ratio: rd.bot.max_dim_cm / rd.player.max_dim_cm, player: brief(rd.player), bot: brief(rd.bot) }))
+      .sort((a, b) => b.ratio - a.ratio)[0] || null,
+  };
+  saveHist([...loadHist().filter((e) => e.duel !== idx), entry].sort((a, b) => a.duel - b.duel));
+}
+
+let showingSummary = false;
+function summaryData() {
+  const h = loadHist();
+  if (!h.length) return null;
+  const wins = h.filter((e) => e.win).length;
+  const ratio = wins / h.length;
+  const rank = ratio >= 0.83 ? 4 : ratio >= 0.66 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.33 ? 1 : 0;
+  const upset = h.map((e) => e.upset).filter(Boolean).sort((a, b) => b.ratio - a.ratio)[0];
+  const funniest = [...h].sort((a, b) => (b.funny - a.funny) || (b.mutual + b.ankle - a.mutual - a.ankle) || (b.duel - a.duel))[0];
+  const sum = (k) => h.reduce((s, e) => s + (e[k] || 0), 0);
+  return {
+    h, n: h.length, wins, losses: h.length - wins, rank,
+    boutsWon: sum("pW"), bouts: h.length * 3, modHits: sum("modHits"), mutual: sum("mutual"), ankle: sum("ankle"),
+    upset: upset && upset.ratio >= 2 ? upset : null, funniest,
+    logToken: (h.find((e) => e.duel === SUMMARY_AT) || h[h.length - 1]).log_token,
+  };
+}
+const fmtCm = (cm) => `${cm < 10 ? cm.toFixed(1).replace(/\.0$/, "") : Math.round(cm)} cm`;
+const fmtX = (x) => (x >= 10 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, ""));
+
+function summaryEvent(action) {
+  const d = summaryData();
+  if (!d) return;
+  fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ log_token: d.logToken, action }),
+  });
+}
+
+function showSummary(firstTime = false) {
+  const d = summaryData();
+  if (!d) return startDuel();
+  showingSummary = true;
+  currentDeal = null;
+  currentResult = null;
+  readyShareBlob = null;
+  sharedThisDuel = false;
+  localStorage.setItem("p0_summary_seen", "1");
+  if (firstTime) summaryEvent("summary_view");
+  renderSummary();
+  preRenderSummaryCard(d);
+}
+
+function renderSummary() {
+  const d = summaryData();
+  const t = T();
+  const [rankName, rankSub] = t.ranks[d.rank];
+  document.getElementById("duelBadge").textContent = t.sumBadge;
+  const pair = (a, b) => `
+    <div class="sum-pair">
+      <div><img src="${R2_BASE}/${a.iid}.webp" crossorigin="anonymous" /><div class="title">${esc(a.title)}</div><span class="badge">${fmtCm(a.cm)}</span></div>
+      <div style="font-weight:900;color:var(--gold)">VS</div>
+      <div><img src="${R2_BASE}/${b.iid}.webp" crossorigin="anonymous" /><div class="title">${esc(b.title)}</div><span class="badge">${fmtCm(b.cm)}</span></div>
+    </div>`;
+  const f = d.funniest;
+  document.getElementById("stage").innerHTML = `
+    <div class="sum-hero">
+      <div style="color:var(--muted)">${t.sumTitle(d.n)}</div>
+      <div class="sum-record">${t.sumRecord(d.wins, d.losses)}</div>
+      <div class="sum-rank">${esc(rankName)}</div>
+      <div class="sum-rank-sub">${esc(rankSub)}</div>
+    </div>
+    <div class="sum-stats">
+      <div class="sum-stat"><b>${d.boutsWon}/${d.bouts}</b><span>${t.statBouts}</span></div>
+      <div class="sum-stat"><b>${d.modHits}</b><span>${t.statMods}</span></div>
+      <div class="sum-stat"><b>${d.mutual}</b><span>${t.statMutual}</span></div>
+      <div class="sum-stat"><b>${d.ankle}</b><span>${t.statAnkle}</span></div>
+    </div>
+    ${d.upset ? `<div class="sum-box"><strong>${t.upsetTitle}</strong>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px">${esc(t.upsetLine(fmtCm(d.upset.player.cm), fmtCm(d.upset.bot.cm), fmtX(d.upset.ratio)))}</div>
+      ${pair(d.upset.player, d.upset.bot)}</div>` : ""}
+    <div class="sum-box"><strong>${t.funnyTitle(f.duel)}</strong>
+      <p style="margin:8px 0;border-left:4px solid var(--gold);padding-left:10px">${esc(L(f, "flavor"))}</p>
+      ${pair(f.hi.player, f.hi.bot)}</div>
+    <p style="color:var(--muted);font-size:13px">${t.sumShareHint}</p>
+    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">
+      <button class="btn sec" id="dlBtn" onclick="downloadBattleCard()">${t.saveRecap}</button>
+      <button class="btn sec" id="cpBtn" onclick="copyBattleCard()">${t.shareRecap}</button>
+      <button class="btn" onclick="leaveSummary()">${t.keepPlaying}</button>
+      <span id="shareStatus" style="font-size:12px;color:var(--muted);align-self:center"></span>
+    </div>`;
+}
+
+function leaveSummary() {
+  showingSummary = false;
+  startDuel();
+}
+
+async function preRenderSummaryCard(d) {
+  const gen = ++shareGen;
+  try {
+    const t = T();
+    const show = d.upset ? { a: d.upset.player, b: d.upset.bot } : { a: d.funniest.hi.player, b: d.funniest.hi.bot };
+    const load = (url) => new Promise((res, rej) => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = url;
+    });
+    const [imA, imB] = await Promise.all([load(`${R2_BASE}/${show.a.iid}.webp`), load(`${R2_BASE}/${show.b.iid}.webp`)]);
+    const cv = document.createElement("canvas");
+    cv.width = 960; cv.height = 810;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#0e1118";
+    ctx.fillRect(0, 0, 960, 810);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.fillText(`${t.title} · ${t.cardTitle}`, 480, 46);
+    ctx.fillStyle = "#f5c542";
+    ctx.font = "900 64px system-ui, sans-serif";
+    ctx.fillText(t.sumRecord(d.wins, d.losses), 480, 120);
+    ctx.fillStyle = "#eef2f7";
+    ctx.font = "800 28px system-ui, sans-serif";
+    ctx.fillText(t.ranks[d.rank][0], 480, 164);
+    ctx.fillStyle = "#8ab4f8";
+    ctx.font = "600 17px system-ui, sans-serif";
+    ctx.fillText(`${t.cardBouts(d.boutsWon, d.bouts)} · ${t.statMods} ${d.modHits} · ${t.statMutual} ${d.mutual}`, 480, 198);
+
+    const box = (im, x, y, w, h) => {
+      ctx.fillStyle = "#161b26";
+      ctx.fillRect(x, y, w, h);
+      const pad = 14;
+      const sc = Math.min((w - pad * 2) / im.width, (h - pad * 2) / im.height);
+      ctx.drawImage(im, x + (w - im.width * sc) / 2, y + (h - im.height * sc) / 2, im.width * sc, im.height * sc);
+    };
+    box(imA, 60, 236, 360, 300);
+    box(imB, 540, 236, 360, 300);
+    ctx.fillStyle = "#f5c542";
+    ctx.font = "900 30px system-ui, sans-serif";
+    ctx.fillText("VS", 480, 396);
+    ctx.fillStyle = "#eef2f7";
+    ctx.font = "700 17px system-ui, sans-serif";
+    wrapText(ctx, `${show.a.title} · ${fmtCm(show.a.cm)}`, 240, 566, 350, 22, 2);
+    wrapText(ctx, `${show.b.title} · ${fmtCm(show.b.cm)}`, 720, 566, 350, 22, 2);
+    ctx.fillStyle = "#f5c542";
+    ctx.font = "800 20px system-ui, sans-serif";
+    const caption = d.upset ? `${t.upsetTitle} · ${t.cardUpset(fmtCm(d.upset.player.cm), fmtCm(d.upset.bot.cm), fmtX(d.upset.ratio))}` : L(d.funniest, "flavor");
+    wrapText(ctx, caption, 480, 640, 860, 27, 2);
+
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.fillText(t.shareDisclaimer, 480, 736);
+    ctx.fillStyle = "#f5c542";
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.fillText(t.sharePlay(location.host), 480, 780);
+    cv.toBlob((blob) => { if (gen === shareGen) readyShareBlob = blob; }, "image/png");
+  } catch (e) {
+    console.warn("Summary canvas prep failed:", e);
+  }
+}
+
+async function submitFeedback() {
+  document.getElementById("nextBtn").disabled = true;
+  await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ log_token: currentResult.log_token, funny_score: selectedFunny, fairness: selectedFair }),
+  });
+  const h = loadHist();
+  const e = h.find((x) => x.duel === duelIdx);
+  if (e) { e.funny = selectedFunny; saveHist(h); }
+  const finished = duelIdx;
+  duelIdx++;
+  localStorage.setItem("p0_duel", String(duelIdx));
+  if (finished === SUMMARY_AT) showSummary(true);
+  else startDuel();
+}
+
+function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
+  // 拉丁文按单词断行，中日韩文字按字断行（token 自带空格，拼接时不再补空格）
+  const words = String(text).match(/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]|[^\s\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]+\s*|\s+/g) || [];
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur + w;
+    if (ctx.measureText(test).width <= maxW) {
+      cur = test;
+    } else {
+      if (cur) lines.push(cur.trimEnd());
+      cur = w.trimStart();
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur.trimEnd());
+  if (lines.length === maxLines) {
+    while (ctx.measureText(lines[maxLines - 1] + "...").width > maxW && lines[maxLines - 1].length > 3) {
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1);
+    }
+    if (words.join("").replace(/\s+/g, "") !== lines.join("").replace(/\s+/g, "")) lines[maxLines - 1] = lines[maxLines - 1].replace(/\.*$/, "") + "...";
+  }
+  lines.forEach((ln, i) => ctx.fillText(ln, x, y + i * lineH));
+  return lines.length;
+}
+
+function syncPreviewImage() {
+  const el = document.getElementById("sharePreview");
+  if (!el) return;
+  if (previewObjUrl) {
+    el.src = previewObjUrl;
+    el.style.display = "block";
+  } else {
+    el.style.display = "none";
+  }
+}
+
+function logStudioEvent(action) {
+  if (!currentResult || !currentResult.log_token) return;
+  fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ log_token: currentResult.log_token, action }),
+  }).catch(() => {});
+}
+
+function setShareMode(mode) {
+  if (shareMode === mode) return;
+  shareMode = mode;
+  if (mode === "receipt" && !loggedReceiptView) {
+    loggedReceiptView = true;
+    logStudioEvent("receipt_view");
+  }
+  renderResult(false);
+  preRenderShareCard(currentResult);
+}
+
+function setShareStamp(key) {
+  if (shareStamp === key) return;
+  shareStamp = key;
+  if (key !== "default" && !stampsUnlocked && !loggedStampPreview) {
+    loggedStampPreview = true;
+    logStudioEvent("stamp_preview");
+  }
+  renderResult(false);
+  preRenderShareCard(currentResult);
+}
+
+function drawGuardSilhouette(ctx, cx, baseY, h) {
+  // 纯矢量绘制 175 cm 夜班博物馆保安剪影（零外部素材依赖）
+  ctx.save();
+  ctx.fillStyle = "#8ab4f8";
+  const headR = h * 0.085;
+  // 头与帽檐
+  ctx.beginPath();
+  ctx.arc(cx, baseY - h + headR * 1.1, headR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(cx - headR * 1.35, baseY - h + headR * 0.25, headR * 2.7, Math.max(2, h * 0.03));
+  // 躯干与双腿
+  const torsoTop = baseY - h + headR * 2.2;
+  const torsoH = h * 0.38;
+  const torsoW = Math.max(6, h * 0.22);
+  ctx.fillRect(cx - torsoW / 2, torsoTop, torsoW, torsoH);
+  const legTop = torsoTop + torsoH;
+  const legH = baseY - legTop;
+  const legW = Math.max(2.5, torsoW * 0.36);
+  ctx.fillRect(cx - torsoW * 0.44, legTop, legW, legH);
+  ctx.fillRect(cx + torsoW * 0.44 - legW, legTop, legW, legH);
+  ctx.restore();
+}
+
+function drawScaleBar(ctx, cardA, imA, cardB, imB, pWon, t, x, y, w, h) {
+  // 175 cm 保安真实物理比例尺对比栏：用原图外接矩形按最长边厘米数等比缩放
+  ctx.save();
+  ctx.fillStyle = "#121722";
+  ctx.strokeStyle = "#2b354b";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#8b949e";
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(t.scaleBarTitle, x + w / 2, y + 17);
+
+  const guardCm = 175;
+  const cmA = Math.max(1, Number(cardA.max_dim_cm) || 35);
+  const cmB = Math.max(1, Number(cardB.max_dim_cm) || 35);
+  const maxCm = Math.max(guardCm, cmA, cmB);
+  const baseY = y + h - 22;
+  const availH = h - 46;
+  const pxPerCm = availH / maxCm;
+
+  // 基准地平线
+  ctx.strokeStyle = "#313d56";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + 24, baseY);
+  ctx.lineTo(x + w - 24, baseY);
+  ctx.stroke();
+
+  // 中间 175 cm 保安剪影
+  const guardH = Math.max(14, guardCm * pxPerCm);
+  drawGuardSilhouette(ctx, x + w / 2, baseY, guardH);
+  ctx.fillStyle = "#8ab4f8";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(t.guardLabel, x + w / 2, baseY + 14);
+
+  const drawScaledObj = (im, cm, won, cx, color) => {
+    const ar = im && im.width && im.height ? im.width / im.height : 1;
+    let rw, rh;
+    if (ar >= 1) {
+      rw = cm * pxPerCm;
+      rh = rw / ar;
+    } else {
+      rh = cm * pxPerCm;
+      rw = rh * ar;
+    }
+    const maxW = w * 0.28;
+    if (rw > maxW) {
+      const k = maxW / rw;
+      rw *= k;
+      rh *= k;
+    }
+    const drawW = Math.max(6, rw);
+    const drawH = Math.max(6, rh);
+    const rx = cx - drawW / 2;
+    const ry = baseY - drawH;
+
+    ctx.fillStyle = won ? "rgba(245,197,66,0.22)" : "rgba(255,93,93,0.16)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = won ? 2.5 : 1.5;
+    ctx.fillRect(rx, ry, drawW, drawH);
+    ctx.strokeRect(rx, ry, drawW, drawH);
+
+    // 若极小物体（视觉高度 < 14px），加红色/金色放大镜指示标注
+    if (drawH < 14 && drawW < 14) {
+      ctx.fillStyle = color;
+      ctx.font = "800 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`🔍 ↓ ${fmtCm(cm)}`, cx, ry - 8);
+    }
+    ctx.fillStyle = color;
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(fmtCm(cm), cx, baseY + 14);
+  };
+
+  drawScaledObj(imA, cmA, pWon, x + w * 0.22, pWon ? "#f5c542" : "#ff6b6b");
+  drawScaledObj(imB, cmB, !pWon, x + w * 0.78, !pWon ? "#f5c542" : "#ff6b6b");
+  ctx.restore();
+}
+
+function drawReceiptCanvas(r, t) {
+  // 竖版热敏纸博物馆事故赔偿小票（0 第三方商标，完整 3 场比分 + 荒诞账单）
+  const cv = document.createElement("canvas");
+  cv.width = 660;
+  cv.height = 1040;
+  const ctx = cv.getContext("2d");
+
+  ctx.fillStyle = "#12151d";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // 热敏纸主体 + 上下锯齿
+  const px = 34, py = 26, pw = cv.width - 68, ph = cv.height - 52;
+  ctx.fillStyle = "#f4efe4";
+  ctx.beginPath();
+  ctx.moveTo(px, py + 10);
+  for (let x = px; x < px + pw; x += 14) {
+    ctx.lineTo(x + 7, py);
+    ctx.lineTo(Math.min(px + pw, x + 14), py + 10);
+  }
+  ctx.lineTo(px + pw, py + ph - 10);
+  for (let x = px + pw; x > px; x -= 14) {
+    ctx.lineTo(x - 7, py + ph);
+    ctx.lineTo(Math.max(px, x - 14), py + ph - 10);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  const mono = "700 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+  const dashLine = (ly) => {
+    ctx.save();
+    ctx.strokeStyle = "#8a8275";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(px + 24, ly);
+    ctx.lineTo(px + pw - 24, ly);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  ctx.fillStyle = "#18181b";
+  ctx.textAlign = "center";
+  ctx.font = "900 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText(t.receiptHeader, cv.width / 2, py + 58);
+  ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillStyle = "#52525b";
+  ctx.fillText(`${t.receiptSub} · ${r.player_wins} - ${r.bot_wins} (${r.match_win ? t.matchWon : t.matchLost})`, cv.width / 2, py + 84);
+  dashLine(py + 104);
+
+  // 3 场战果明细
+  let y = py + 134;
+  for (const rd of r.rounds) {
+    const winSide = rd.sim.aWins ? t.you : t.bot;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#18181b";
+    ctx.font = "800 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const modName = rd.modifier ? ` [${L(rd.modifier, "name")}]` : "";
+    ctx.fillText(`${t.bout(rd.slot).toUpperCase()}${modName}`, px + 26, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = rd.sim.aWins ? "#15803d" : "#b91c1c";
+    ctx.fillText(rd.sim.isMutualKO ? `${t.stampWinMutual}: ${winSide}` : `${t.stampWin}: ${winSide}`, px + pw - 26, y);
+
+    y += 22;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#27272a";
+    ctx.font = "600 13px system-ui, sans-serif";
+    wrapText(ctx, `${t.you}: ${rd.player.short_title} (${fmtCm(rd.player.max_dim_cm)}, ${rd.sim.hpA} HP)`, px + 26, y, pw - 52, 18, 2);
+    y += 38;
+    ctx.fillStyle = "#52525b";
+    wrapText(ctx, `${t.bot}: ${rd.bot.short_title} (${fmtCm(rd.bot.max_dim_cm)}, ${rd.sim.hpB} HP)`, px + 26, y, pw - 52, 18, 2);
+    y += 42;
+    dashLine(y - 12);
+    y += 14;
+  }
+
+  // 荒诞维修账单
+  const hasAnkle = r.rounds.some((rd) => rd.sim.ankleBreaker);
+  const bills = [
+    [t.receiptDust, "$0.00"],
+    ...(hasAnkle ? [[t.receiptAnkle, "$0.00"]] : []),
+    [t.receiptTherapy, "$0.00"],
+    [t.receiptCurator, t.receiptPriceless],
+  ];
+  for (const [label, price] of bills) {
+    ctx.font = mono;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#27272a";
+    ctx.fillText(label, px + 26, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = price === t.receiptPriceless ? "#b91c1c" : "#18181b";
+    ctx.fillText(price, px + pw - 26, y);
+    y += 26;
+  }
+  dashLine(y - 4);
+  y += 28;
+  ctx.font = "900 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#18181b";
+  ctx.fillText(t.receiptTotal, px + 26, y);
+  ctx.textAlign = "right";
+  ctx.fillText("$0.00", px + pw - 26, y);
+
+  // 高光藏品合规署名 + 引流语
+  const hi = r.rounds[r.highlight_slot - 1];
+  y += 34;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#52525b";
+  ctx.font = "11px system-ui, sans-serif";
+  wrapText(ctx, `#${hi.player.object_id}: ${hi.player.credit_line} · #${hi.bot.object_id}: ${hi.bot.credit_line}`, cv.width / 2, y, pw - 48, 15, 3);
+  ctx.font = "11px system-ui, sans-serif";
+  wrapText(ctx, t.shareDisclaimer, cv.width / 2, py + ph - 64, pw - 48, 14, 2);
+  ctx.fillStyle = "#18181b";
+  ctx.font = "900 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText(t.sharePlay(location.host), cv.width / 2, py + ph - 24);
+  return cv;
+}
+
+async function preRenderShareCard(r) {
+  const gen = ++shareGen;
+  try {
+    const t = T();
+    const hi = r.rounds[r.highlight_slot - 1];
+    const pWon = hi.sim.aWins;
+    let cv;
+
+    if (shareMode === "receipt") {
+      cv = drawReceiptCanvas(r, t);
+    } else {
+      const loadSafe = (url) => new Promise((res) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = url;
+      });
+      const [imA, imB] = await Promise.all([
+        loadSafe(`${R2_BASE}/${hi.player.iid}.webp`),
+        loadSafe(`${R2_BASE}/${hi.bot.iid}.webp`),
+      ]);
+
+      // 16:9 横版社交高光战报卡（1200×675，完美适配 Discord / X / Reddit 信息流）
+      cv = document.createElement("canvas");
+      cv.width = 1200;
+      cv.height = 675;
+      const ctx = cv.getContext("2d");
+
+      ctx.fillStyle = "#0e1118";
+      ctx.fillRect(0, 0, 1200, 675);
+
+      // 顶部高光吐槽文案
+      ctx.fillStyle = "#f5c542";
+      ctx.font = "800 22px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      wrapText(ctx, L(r, "flavor_copy"), 600, 38, 1100, 28, 2);
+
+      const winnerCard = pWon ? hi.player : hi.bot;
+      const loserCard = pWon ? hi.bot : hi.player;
+      const isGiftShopSolo = winnerCard.tier === "N" && loserCard.iconic;
+
+      // 计算红章文案（支持毒舌处刑红章）
+      const winBadgeText = isGiftShopSolo
+        ? t.stampGiftShopSolo
+        : (hi.sim.isMutualKO ? t.stampWinMutual : t.stampWin);
+      const loseStampText = shareStamp !== "default"
+        ? t.stamps[shareStamp]
+        : (hi.sim.isMutualKO ? t.stampLoseMutual : t.stampLose);
+
+      const drawFighter = (im, card, won, x, y, w, h) => {
+        ctx.save();
+        ctx.fillStyle = "#161b26";
+        ctx.strokeStyle = won ? "#f5c542" : "#3a252a";
+        ctx.lineWidth = won ? 4 : 2;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+
+        ctx.save();
+        if (!won) {
+          ctx.globalAlpha = 0.52;
+          ctx.translate(x + w / 2, y + h / 2);
+          ctx.rotate(-0.035);
+          ctx.translate(-(x + w / 2), -(y + h / 2));
+        }
+        if (im) {
+          const pad = 14;
+          const s = Math.min((w - pad * 2) / im.width, (h - pad * 2) / im.height);
+          const dw = im.width * s, dh = im.height * s;
+          ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        }
+        ctx.restore();
+
+        if (won) {
+          const bw = Math.min(w - 24, Math.max(170, winBadgeText.length * 12 + 34));
+          ctx.fillStyle = "#f5c542";
+          ctx.fillRect(x + 12, y - 15, bw, 30);
+          ctx.fillStyle = "#111";
+          ctx.font = "900 14px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(winBadgeText, x + 12 + bw / 2, y + 5);
+        } else {
+          ctx.save();
+          ctx.translate(x + w / 2, y + h / 2);
+          ctx.rotate(-0.18);
+          const sw = Math.min(w - 24, Math.max(220, loseStampText.length * 16 + 44));
+          ctx.strokeStyle = "#ff4d4d";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(-sw / 2, -24, sw, 48);
+          ctx.fillStyle = "rgba(18,10,12,0.86)";
+          ctx.fillRect(-sw / 2 + 2, -22, sw - 4, 44);
+          ctx.fillStyle = "#ff5d5d";
+          ctx.font = "900 22px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(loseStampText, 0, 8);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 标题 + 尺寸年代 + 合规署名
+        ctx.fillStyle = "#eef2f7";
+        ctx.font = "700 16px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        wrapText(ctx, card.short_title, x + w / 2, y + h + 24, w, 20, 2);
+
+        const dimStr = card.max_dim_cm ? fmtCm(card.max_dim_cm) : t.sizeQ;
+        const wHp = hi.sim.aWins ? hi.sim.hpA : hi.sim.hpB;
+        const hpTag = won
+          ? (hi.sim.isMutualKO ? t.hpOnly(wHp) : t.hpLeft(wHp))
+          : t.hpOnly(hi.sim.aWins ? hi.sim.hpB : hi.sim.hpA);
+        ctx.fillStyle = "#8ab4f8";
+        ctx.font = "600 14px system-ui, sans-serif";
+        ctx.fillText(`${dimStr} · ${yearText(card.year_display)} · ${hpTag}`, x + w / 2, y + h + 66);
+
+        ctx.fillStyle = "#8b949e";
+        ctx.font = "11px system-ui, sans-serif";
+        wrapText(ctx, `#${card.object_id}: ${card.credit_line}`, x + w / 2, y + h + 86, w, 14, 2);
+      };
+
+      drawFighter(imA, hi.player, pWon, 48, 86, 485, 290);
+      drawFighter(imB, hi.bot, !pWon, 667, 86, 485, 290);
+
+      ctx.fillStyle = "#f5c542";
+      ctx.font = "900 34px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("VS", 600, 240);
+
+      // 175 cm 保安真实物理比例尺对比栏
+      drawScaleBar(ctx, hi.player, imA, hi.bot, imB, pWon, t, 48, 492, 1104, 112);
+
+      // 若预览锁定态毒舌红章，绘制克制斜向预览水印（分享 1 次立解并去水印）
+      if (shareStamp !== "default" && !stampsUnlocked) {
+        ctx.save();
+        ctx.translate(600, 338);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = "rgba(245, 197, 66, 0.16)";
+        ctx.font = "900 42px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(t.lockedWatermark, 0, 14);
+        ctx.restore();
+      }
+
+      // 底部免责与引流
+      ctx.fillStyle = "#8b949e";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(t.shareDisclaimer, 600, 628);
+      ctx.fillStyle = "#f5c542";
+      ctx.font = "800 17px system-ui, sans-serif";
+      ctx.fillText(t.sharePlay(location.host), 600, 656);
+    }
+
+    await new Promise((resolve) => {
+      cv.toBlob((blob) => {
+        if (gen === shareGen && blob) {
+          readyShareBlob = blob;
+          if (previewObjUrl) URL.revokeObjectURL(previewObjUrl);
+          previewObjUrl = URL.createObjectURL(blob);
+          syncPreviewImage();
+        }
+        resolve();
+      }, "image/png");
+    });
+  } catch (e) {
+    console.warn("Share canvas prep failed:", e);
+  }
+}
+
+async function ensureUnlockedCleanBlob() {
+  // 精准卡点秒解锁：若当前预览锁定毒舌红章，分享瞬间永久解锁并立刻重绘无水印高清成图
+  if (!showingSummary && shareMode === "card" && shareStamp !== "default" && !stampsUnlocked) {
+    stampsUnlocked = true;
+    localStorage.setItem("p0_stamps_unlocked", "1");
+    await preRenderShareCard(currentResult);
+    renderResult(false);
+    const st = document.getElementById("shareStatus");
+    if (st) st.textContent = T().stampUnlockedToast;
+    return true;
+  }
+  return false;
+}
+
+function markShared() {
+  if (sharedThisDuel) return;
+  sharedThisDuel = true;
+  if (showingSummary) return summaryEvent("summary_share");
+  fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ log_token: currentResult.log_token, action: "share" }),
+  });
+}
+
+async function downloadBattleCard() {
+  if (!readyShareBlob) {
+    document.getElementById("shareStatus").textContent = T().rendering;
+    return;
+  }
+  const unlockedNow = await ensureUnlockedCleanBlob();
+  const btn = document.getElementById("dlBtn");
+  if (btn) {
+    btn.disabled = true;
+    setTimeout(() => { btn.disabled = false; }, 1200);
+  }
+  markShared();
+
+  const url = URL.createObjectURL(readyShareBlob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = showingSummary
+    ? "curio-clash-recap.png"
+    : (shareMode === "receipt" ? `curio-clash-receipt-${duelIdx}.png` : `curio-clash-bout-${currentResult.highlight_slot}.png`);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  const st = document.getElementById("shareStatus");
+  if (st) st.textContent = unlockedNow ? T().stampUnlockedToast : T().saved;
+}
+
+async function copyBattleCard() {
+  if (!readyShareBlob) {
+    document.getElementById("shareStatus").textContent = T().rendering;
+    return;
+  }
+  const unlockedNow = await ensureUnlockedCleanBlob();
+  const btn = document.getElementById("cpBtn");
+  if (btn) btn.disabled = true;
+  try {
+    markShared();
+    const file = new File([readyShareBlob], "curio-clash.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: T().title });
+        document.getElementById("shareStatus").textContent = unlockedNow ? T().stampUnlockedToast : T().shared;
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": readyShareBlob })]);
+        document.getElementById("shareStatus").textContent = unlockedNow ? T().stampUnlockedToast : T().copied;
+        return;
+      } catch {}
+    }
+    document.getElementById("shareStatus").textContent = T().copyBlocked;
+  } finally {
+    if (btn) setTimeout(() => { btn.disabled = false; }, 1000);
+  }
+}
+
+// 打完第 6 局还没看过小结（比如提交后刷新了页面）：先显示小结
+if (duelIdx > SUMMARY_AT && !localStorage.getItem("p0_summary_seen") && loadHist().length) showSummary(true);
+else startDuel();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# 环境变量与本地密钥（严禁提交到公开仓库）
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+
+# Cloudflare Wrangler 与本地 SQLite 预览数据库
+.wrangler/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Python 虚拟环境与缓存（含根目录遗留 venv 产物）
+.venv/
+venv/
+bin/
+include/
+lib/
+pyvenv.cfg
+__pycache__/
+*.py[cod]
+
+# Node / 构建与临时工作文件
+node_modules/
+tmp/
+_backup_pre_v2/
+.r2_sync_done.txt
+.r2_sync_failed.txt
+.claude/
+
+# 大体积视频成品（已公开托管于 YouTube，不推入 Git 仓库）
+docs/*.mp4
+
+# 操作系统与编辑器文件
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# 显式说明：/.kiro 目录不会被忽略，满足 Kiroween 2026 评审要求
+!.kiro/

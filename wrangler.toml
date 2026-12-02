@@ -1,0 +1,11 @@
+name = "curio-phase0-test"
+compatibility_date = "2026-10-01"
+pages_build_output_dir = "public"
+
+# 注意：当前仅声明默认 DB 绑定。
+# 正式对外与独立预发部署前，必须在 Cloudflare Pages Settings -> Functions -> D1 database bindings 中
+# 分别核对 Preview 与 Production 各自绑定的 database_id，切勿凭项目名含 "test" 假定环境已隔离。
+[[d1_databases]]
+binding = "DB"
+database_name = "phase0_db"
+database_id = "22896f8b-5c87-4ec1-b3e2-1bf08a090e82"
